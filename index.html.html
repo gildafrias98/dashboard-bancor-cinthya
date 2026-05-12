@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bancor - Performance ROLO Cinthya - Enero-Mayo 2026</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+:root {
+  --primary:#0B2244; --primary-light:#1A3A6E; --accent:#00C2A8; --accent2:#FFB400;
+  --danger:#E63946; --success:#2A9D8F; --warning:#F77F00; --purple:#7B2CBF;
+  --bg:#F4F6F9; --card:#fff; --text:#102030; --muted:#6B7A90; --border:#E2E8F0;
+}
+* { box-sizing: border-box; margin:0; padding:0; }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); line-height:1.5; }
+.header { background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%); color:white; padding:32px 40px 28px; box-shadow:0 2px 12px rgba(0,0,0,0.08); }
+.header-row { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:20px; }
+.brand { display:flex; align-items:center; gap:14px; }
+.logo { width:48px; height:48px; background:var(--accent); border-radius:12px; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:22px; color:var(--primary); }
+.brand h1 { font-size:22px; font-weight:700; letter-spacing:-0.3px; }
+.brand .sub { font-size:13px; opacity:0.85; margin-top:2px; }
+.period { background:rgba(255,255,255,0.12); padding:10px 18px; border-radius:8px; font-size:13px; }
+.period strong { color:var(--accent); }
+.tabs { display:flex; gap:4px; padding:0 40px; background:white; border-bottom:1px solid var(--border); position:sticky; top:0; z-index:10; box-shadow:0 1px 4px rgba(0,0,0,0.04); overflow-x:auto; }
+.tab { padding:14px 18px; cursor:pointer; font-size:14px; font-weight:500; color:var(--muted); border-bottom:3px solid transparent; transition:all 0.2s; white-space:nowrap; }
+.tab.active { color:var(--primary); border-bottom-color:var(--accent); font-weight:600; }
+.tab:hover { color:var(--primary); }
+.container { padding:32px 40px 60px; max-width:1600px; margin:0 auto; }
+.section { display:none; }
+.section.active { display:block; }
+.section-title { font-size:20px; font-weight:700; margin-bottom:6px; color:var(--primary); }
+.section-sub { color:var(--muted); font-size:14px; margin-bottom:24px; }
+.kpi-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:16px; margin-bottom:28px; }
+.kpi { background:var(--card); border-radius:12px; padding:18px 20px; border:1px solid var(--border); box-shadow:0 1px 3px rgba(0,0,0,0.03); }
+.kpi-label { font-size:11px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px; }
+.kpi-value { font-size:26px; font-weight:700; color:var(--primary); letter-spacing:-0.5px; }
+.kpi-sub { font-size:12px; color:var(--muted); margin-top:4px; }
+.kpi-accent .kpi-value { color:var(--accent); }
+.kpi-success .kpi-value { color:var(--success); }
+.kpi-purple .kpi-value { color:var(--purple); }
+.grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-bottom:24px; }
+.grid-3 { display:grid; grid-template-columns:repeat(3, 1fr); gap:20px; margin-bottom:24px; }
+@media (max-width: 900px) { .grid-2, .grid-3 { grid-template-columns:1fr; } }
+.card { background:var(--card); border-radius:12px; padding:20px; border:1px solid var(--border); }
+.card-title { font-size:15px; font-weight:700; color:var(--primary); margin-bottom:4px; }
+.card-sub { font-size:12px; color:var(--muted); margin-bottom:14px; }
+.chart-wrap { position:relative; height:280px; }
+.chart-wrap.tall { height:340px; }
+table { width:100%; border-collapse:collapse; font-size:13px; }
+th { text-align:left; padding:10px 12px; font-weight:600; color:var(--muted); text-transform:uppercase; font-size:11px; letter-spacing:0.4px; border-bottom:1px solid var(--border); background:#F8FAFC; }
+td { padding:10px 12px; border-bottom:1px solid var(--border); }
+tr:last-child td { border-bottom:none; }
+tr:hover td { background:#F8FAFC; }
+.num { text-align:right; font-variant-numeric: tabular-nums; font-weight:500; }
+.num-strong { font-weight:700; color:var(--primary); }
+.bar { background:#E2E8F0; height:6px; border-radius:3px; overflow:hidden; margin-top:4px; }
+.bar-fill { height:100%; background:var(--accent); border-radius:3px; }
+.tag { display:inline-block; padding:3px 8px; border-radius:6px; font-size:11px; font-weight:600; }
+.tag.pos { background:#D4EDE6; color:#166654; }
+.tag.neg { background:#FBDDDD; color:#A02525; }
+.tag.neu { background:#E8EBF0; color:#465878; }
+.tag.alert { background:#FFF4D9; color:#7A5300; }
+.transcript { background:#F8FAFC; border-left:3px solid var(--accent); padding:12px 16px; margin:10px 0; border-radius:0 8px 8px 0; font-size:13px; line-height:1.55; }
+.transcript.neg { border-left-color: var(--danger); }
+.transcript.pos { border-left-color: var(--success); }
+.transcript-meta { font-size:11px; color:var(--muted); margin-bottom:6px; display:flex; gap:10px; flex-wrap:wrap; }
+.transcript-meta strong { color:var(--primary); }
+.insight { background: linear-gradient(135deg, #F0F7FF 0%, #E6F0FF 100%); border:1px solid #B8D4F0; border-left:4px solid var(--primary); padding:14px 18px; margin-bottom:12px; border-radius:0 10px 10px 0; }
+.insight-title { font-weight:700; color:var(--primary); margin-bottom:4px; font-size:14px; }
+.insight-text { font-size:13px; line-height:1.6; color:var(--text); }
+.recommendation { background:linear-gradient(135deg, #FFF8E0 0%, #FFEFC2 100%); border:1px solid #F0D27A; border-left:4px solid var(--warning); padding:14px 18px; margin-bottom:12px; border-radius:0 10px 10px 0; }
+.recommendation .insight-title { color:#7A5300; }
+.confidential { padding:18px 40px; background:#FBE5E5; border-top:2px solid #E63946; color:#A02525; font-size:12px; font-weight:600; text-align:center; }
+.legend { display:flex; flex-wrap:wrap; gap:10px; font-size:12px; color:var(--muted); margin-top:8px; }
+.legend-item { display:flex; align-items:center; gap:6px; }
+.dot { width:10px; height:10px; border-radius:50%; }
+.summary-stat { display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px dashed var(--border); font-size:13px; }
+.summary-stat:last-child { border-bottom:none; }
+.summary-stat .v { font-weight:700; color:var(--primary); }
+.flow-diagram { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:18px 0; flex-wrap:wrap; }
+.flow-step { flex:1; min-width:140px; background:var(--card); border:2px solid var(--border); border-radius:10px; padding:14px; text-align:center; }
+.flow-step .v { font-size:22px; font-weight:700; color:var(--primary); }
+.flow-step .l { font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:0.4px; margin-bottom:4px; }
+.flow-step .pct { font-size:11px; color:var(--accent); font-weight:600; margin-top:4px; }
+.arrow { color:var(--muted); font-size:20px; }
+.cohort-card { background:linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%); color:white; border-radius:14px; padding:24px; }
+.cohort-card .kpi-label { color:rgba(255,255,255,0.7); }
+.cohort-card .kpi-value { color:white; }
+.alert-box { padding:12px 16px; background:#FFF8E1; border-left:4px solid var(--accent2); border-radius:0 8px 8px 0; margin-bottom:14px; font-size:13px; }
+.context-box { padding:14px 18px; background:linear-gradient(135deg, #EAE0F8 0%, #F4ECFC 100%); border-left:4px solid var(--purple); border-radius:0 10px 10px 0; margin-bottom:18px; font-size:13px; line-height:1.6; }
+.context-box strong { color:var(--purple); }
+.footnote { font-size:11px; color:var(--muted); margin-top:10px; font-style:italic; }
+.channel-card { padding:20px; border-radius:12px; border:1px solid var(--border); background:var(--card); }
+.channel-icon { width:52px; height:52px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:18px; font-weight:800; color:white; margin-bottom:12px; }
+.channel-icon.voz { background:var(--primary); }
+.channel-icon.sms { background:var(--accent); }
+.channel-icon.email { background:var(--purple); }
+</style>
+</head>
+<body>
+<div class="header"><div class="header-row"><div class="brand"><div class="logo">B</div><div><h1>Bancor &middot; Performance Cinthya &middot; Cobranzas Outbound</h1><div class="sub">Suite Ag&eacute;ntica Evoltis &middot; Multicanal voz + SMS + email</div></div></div><div class="period">Per&iacute;odo: <strong>14 Ene 2026 &rarr; 06 May 2026</strong> &middot; 4 meses &middot; 49 jornadas</div></div></div>
+<div class="tabs">
+<div class="tab active" data-tab="resumen">Resumen Ejecutivo</div>
+<div class="tab" data-tab="barrido">Volumen y Barrido</div>
+<div class="tab" data-tab="contacto">Contactabilidad</div>
+<div class="tab" data-tab="conversion">Conversi&oacute;n</div>
+<div class="tab" data-tab="multicanal">Marzo Multicanal</div>
+<div class="tab" data-tab="cohorte">Cohorte Continua</div>
+<div class="tab" data-tab="cx">Calidad CX</div>
+<div class="tab" data-tab="insights">Insights</div>
+</div>
+<div class="container">
+<div class="section active" id="resumen">
+<h2 class="section-title">Resumen Ejecutivo</h2>
+<p class="section-sub">Performance acumulada de la gesti&oacute;n con la ROLO Cinthya sobre la cartera Bancor desde el inicio de operaci&oacute;n.</p>
+<div class="context-box"><strong>Estrategia del per&iacute;odo:</strong> en marzo, ante la espera de nueva asignaci&oacute;n de cartera para retomar el discado intensivo, se ejecut&oacute; una <strong>estrategia multicanal coordinada</strong> con campa&ntilde;as de SMS y email para mantener vivo el contacto. Esto explica la baja temporal en marcaciones de marzo y el repunte en abril cuando se recibi&oacute; la cartera nueva.</div>
+<div class="kpi-grid">
+<div class="kpi"><div class="kpi-label">Marcaciones totales</div><div class="kpi-value" id="kpi-marc">-</div><div class="kpi-sub">Intentos del marcador predictivo</div></div>
+<div class="kpi kpi-accent"><div class="kpi-label">Conversaciones</div><div class="kpi-value" id="kpi-conv">-</div><div class="kpi-sub">Llamadas atendidas por la ROLO</div></div>
+<div class="kpi"><div class="kpi-label">Tasa de contacto</div><div class="kpi-value" id="kpi-tcontacto">-</div><div class="kpi-sub">% conexiones / marcaciones</div></div>
+<div class="kpi kpi-success"><div class="kpi-label">Contactos titular efectivos</div><div class="kpi-value" id="kpi-titular">-</div><div class="kpi-sub">CUILs &uacute;nicos &gt;20s sin buz&oacute;n</div></div>
+<div class="kpi kpi-success"><div class="kpi-label">Promesas de pago</div><div class="kpi-value" id="kpi-pp">-</div><div class="kpi-sub">PP logradas en el per&iacute;odo</div></div>
+<div class="kpi kpi-accent"><div class="kpi-label">Monto comprometido</div><div class="kpi-value" id="kpi-monto">-</div><div class="kpi-sub">Suma de promesas registradas</div></div>
+<div class="kpi"><div class="kpi-label">Cobertura de cartera</div><div class="kpi-value" id="kpi-cobertura">-</div><div class="kpi-sub">CUILs &uacute;nicos gestionados</div></div>
+<div class="kpi kpi-purple"><div class="kpi-label">Contactos multicanal Mar</div><div class="kpi-value" id="kpi-multi">-</div><div class="kpi-sub">SMS + email enviados en marzo</div></div>
+</div>
+<div class="grid-2">
+<div class="card"><div class="card-title">Evoluci&oacute;n mensual &middot; Marcaciones vs Conversaciones</div><div class="card-sub">Volumen del marcador predictivo y de la ROLO Cinthya</div><div class="chart-wrap"><canvas id="ch-evol"></canvas></div></div>
+<div class="card"><div class="card-title">Tasa de contacto mensual</div><div class="card-sub">% de marcaciones que conectaron con persona</div><div class="chart-wrap"><canvas id="ch-tcontacto"></canvas></div></div>
+</div>
+<div class="grid-2">
+<div class="card"><div class="card-title">Funnel de conversi&oacute;n consolidado</div><div class="card-sub">De marcaci&oacute;n a promesa de pago - canal voz</div><div class="flow-diagram" id="funnel"></div></div>
+<div class="card"><div class="card-title">Cartera Bancor hoy (GYM 06-05)</div><div class="card-sub">Snapshot de la cartera asignada al d&iacute;a de hoy</div><div id="gym-summary"></div></div>
+</div>
+</div>
+<div class="section" id="barrido">
+<h2 class="section-title">Volumen y Barrido Mensual</h2>
+<p class="section-sub">Cobertura de la base, vueltas de marcaci&oacute;n y d&iacute;as activos por mes.</p>
+<div class="alert-box"><strong>Marzo</strong>: solo 5 jornadas de discado activo. La gesti&oacute;n se sostuvo con <strong>3.549 SMS + 4.584 emails</strong> mientras se aguardaba la nueva cartera (ver tab <em>Marzo Multicanal</em>).</div>
+<div class="grid-2">
+<div class="card"><div class="card-title">Marcaciones y tel&eacute;fonos &uacute;nicos por mes</div><div class="chart-wrap"><canvas id="ch-marcaciones"></canvas></div></div>
+<div class="card"><div class="card-title">Vueltas promedio por tel&eacute;fono</div><div class="card-sub">Marcaciones / tel&eacute;fonos &uacute;nicos del mes</div><div class="chart-wrap"><canvas id="ch-vueltas"></canvas></div></div>
+</div>
+<div class="card"><div class="card-title">Distribuci&oacute;n de resultados del marcador por mes</div><div class="card-sub">Composici&oacute;n de las marcaciones seg&uacute;n RESULT del E1000IA</div><div class="chart-wrap tall"><canvas id="ch-results"></canvas></div></div>
+<div class="card" style="margin-top:20px;"><div class="card-title">Tabla resumen mes a mes (canal voz)</div><div style="overflow-x:auto; margin-top:14px;"><table id="tbl-barrido"><thead><tr><th>Mes</th><th>D&iacute;as</th><th class="num">Marcaciones</th><th class="num">Tel&eacute;fonos &uacute;nicos</th><th class="num">Vueltas/tel</th><th class="num">% Contestador</th><th class="num">% No llama</th></tr></thead><tbody></tbody></table></div><p class="footnote">Marzo: 5 jornadas activas - refuerzo multicanal. Mayo: corte al 06/05/2026.</p></div>
+</div>
+
+<div class="section" id="contacto">
+<h2 class="section-title">Contactabilidad y Conversaciones</h2>
+<p class="section-sub">Conversaciones efectivas con titular: AHT y din&aacute;mica del contacto v&iacute;a voz.</p>
+<div class="grid-3">
+<div class="card"><div class="card-title">CUILs gestionados por mes</div><div class="chart-wrap"><canvas id="ch-cuils"></canvas></div></div>
+<div class="card"><div class="card-title">AHT (Tiempo Medio Operaci&oacute;n)</div><div class="card-sub">Solo conversaciones con titular (>=20s, sin buz&oacute;n)</div><div class="chart-wrap"><canvas id="ch-aht"></canvas></div></div>
+<div class="card"><div class="card-title">Buzones de voz</div><div class="card-sub">% de conversaciones que cayeron en contestador</div><div class="chart-wrap"><canvas id="ch-buzon"></canvas></div></div>
+</div>
+<div class="grid-2">
+<div class="card"><div class="card-title">Sentimiento mensual</div><div class="card-sub">An&aacute;lisis autom&aacute;tico de Retell</div><div class="chart-wrap tall"><canvas id="ch-sentim"></canvas></div></div>
+<div class="card"><div class="card-title">Tipificaciones m&aacute;s frecuentes (LOGCALL)</div><div class="card-sub">Acumulado todo el per&iacute;odo</div><div id="tipi-bars"></div></div>
+</div>
+</div>
+<div class="section" id="conversion">
+<h2 class="section-title">Conversi&oacute;n: Promesas de Pago y Leads</h2>
+<p class="section-sub">Resultado de negocio: PP logradas, monto comprometido y tasa de conversi&oacute;n sobre titular.</p>
+<div class="kpi-grid">
+<div class="kpi kpi-success"><div class="kpi-label">PP totales</div><div class="kpi-value" id="conv-pp">-</div></div>
+<div class="kpi kpi-accent"><div class="kpi-label">Monto comprometido</div><div class="kpi-value" id="conv-monto">-</div><div class="kpi-sub">ARS acumulado</div></div>
+<div class="kpi"><div class="kpi-label">PP / Titular</div><div class="kpi-value" id="conv-tasa">-</div><div class="kpi-sub">Tasa de cierre</div></div>
+<div class="kpi"><div class="kpi-label">Ticket promedio</div><div class="kpi-value" id="conv-ticket">-</div><div class="kpi-sub">Mediana por PP</div></div>
+</div>
+<div class="grid-2">
+<div class="card"><div class="card-title">Promesas de pago mes a mes</div><div class="chart-wrap"><canvas id="ch-pp"></canvas></div></div>
+<div class="card"><div class="card-title">Monto comprometido mensual (ARS)</div><div class="chart-wrap"><canvas id="ch-monto"></canvas></div></div>
+</div>
+<div class="card"><div class="card-title">Tabla detallada &middot; Conversi&oacute;n por mes</div><div style="overflow-x:auto; margin-top:14px;"><table id="tbl-conv"><thead><tr><th>Mes</th><th class="num">CUILs gestionados</th><th class="num">Contacto titular</th><th class="num">PP logradas</th><th class="num">Tasa PP/Titular</th><th class="num">Monto promesas</th><th class="num">Mediana ticket</th></tr></thead><tbody></tbody></table></div><p class="footnote">Mediana de ticket usada para evitar el sesgo de promesas mal capturadas. Tasa PP/Titular = PP del mes / CUILs con contacto titular del mes.</p></div>
+</div>
+<div class="section" id="multicanal">
+<h2 class="section-title">Marzo &middot; Estrategia Multicanal</h2>
+<p class="section-sub">Mientras se aguardaba la nueva asignaci&oacute;n de cartera para retomar el discado intensivo, en marzo reforzamos la gesti&oacute;n con campa&ntilde;as de SMS y email para mantener el contacto con la base.</p>
+<div class="context-box"><strong>Lectura del mes:</strong> con solo 5 d&iacute;as activos de discado (-67% vs ene/feb), igualmente <strong>se sostuvo el funnel</strong> sumando <strong>3.549 SMS</strong> directos y <strong>4.584 emails</strong> en 5 campa&ntilde;as segmentadas. Total <strong>21.439 contactos</strong> realizados en marzo combinando los tres canales.</div>
+<div class="grid-3">
+<div class="channel-card">
+<div class="channel-icon voz">VOZ</div><div class="kpi-label">Canal voz</div><div class="kpi-value" style="color:var(--primary)">13.306</div><div class="kpi-sub">Marcaciones &middot; 5 jornadas activas</div>
+<hr style="border:none; border-top:1px solid var(--border); margin:12px 0;">
+<div class="summary-stat"><span>Conversaciones</span><span class="v">1.628</span></div>
+<div class="summary-stat"><span>Contacto titular</span><span class="v">306</span></div>
+<div class="summary-stat"><span>PP logradas</span><span class="v">107</span></div>
+</div>
+<div class="channel-card">
+<div class="channel-icon sms">SMS</div><div class="kpi-label">Canal SMS</div><div class="kpi-value" style="color:var(--accent)" id="multi-sms">-</div><div class="kpi-sub">Env&iacute;os &middot; 100% entregados</div>
+<hr style="border:none; border-top:1px solid var(--border); margin:12px 0;">
+<div class="summary-stat"><span>Campa&ntilde;a 12-03</span><span class="v">3.539</span></div>
+<div class="summary-stat"><span>Campa&ntilde;a 26-03</span><span class="v">10</span></div>
+<div class="summary-stat"><span>Tasa entrega</span><span class="v">100%</span></div>
+</div>
+<div class="channel-card">
+<div class="channel-icon email">MAIL</div><div class="kpi-label">Canal Email</div><div class="kpi-value" style="color:var(--purple)" id="multi-email">-</div><div class="kpi-sub">Env&iacute;os &middot; 5 campa&ntilde;as</div>
+<hr style="border:none; border-top:1px solid var(--border); margin:12px 0;">
+<div class="summary-stat"><span>Aperturas &uacute;nicas</span><span class="v" id="multi-aperturas">-</span></div>
+<div class="summary-stat"><span>Tasa apertura promedio</span><span class="v" id="multi-apertura-pct">-</span></div>
+<div class="summary-stat"><span>Spam + desuscripciones</span><span class="v" id="multi-spam">-</span></div>
+</div>
+</div>
+<div class="grid-2">
+<div class="card"><div class="card-title">Detalle por campa&ntilde;a de email</div><div class="card-sub">5 campa&ntilde;as ejecutadas en marzo &middot; cobranzasbancor@evoltis.com</div><div style="overflow-x:auto; margin-top:14px;"><table id="tbl-email"><thead><tr><th>Fecha</th><th>Campa&ntilde;a</th><th class="num">Enviados</th><th class="num">Entregados</th><th class="num">Aperturas</th><th class="num">% Apertura</th><th>Salud</th></tr></thead><tbody></tbody></table></div></div>
+<div class="card"><div class="card-title">Mix de contactos por canal &middot; Marzo</div><div class="chart-wrap tall"><canvas id="ch-mix"></canvas></div></div>
+</div>
+<div class="grid-2">
+<div class="card"><div class="card-title">Aperturas por campa&ntilde;a de email</div><div class="chart-wrap"><canvas id="ch-aperturas"></canvas></div></div>
+<div class="card"><div class="card-title">Mensajes SMS &middot; Plantillas usadas</div><div class="card-sub">Comunicaci&oacute;n directa con CTA a WhatsApp</div>
+<div class="transcript pos" style="margin-top:10px;"><div class="transcript-meta"><span><strong>Canal:</strong> SMS</span><span><strong>Fecha:</strong> 12/03/2026</span><span><strong>Volumen:</strong> 3.539 env&iacute;os</span></div><em>"Hola, [NOMBRE_CLIENTE] Ten&eacute;s una deuda de $[MONTO] con Bancor. Comunicate urgente por whatsapp al 3513081790."</em></div>
+<div class="transcript pos"><div class="transcript-meta"><span><strong>Canal:</strong> SMS</span><span><strong>Fecha:</strong> 26/03/2026</span><span><strong>Volumen:</strong> 10 env&iacute;os</span></div><em>"[NOMBRE_CLIENTE] tu refinanciaci&oacute;n en Bancor est&aacute; vencida desde el [FECHA] por $[MONTO]. Regulariz&aacute; tu situaci&oacute;n cuanto antes."</em></div>
+</div>
+</div>
+<div class="alert-box"><strong>Aprendizaje:</strong> la campa&ntilde;a masiva de email del 11/03 ("No contactados") logr&oacute; 412 aperturas &uacute;nicas sobre 3.502 entregados (<strong>11,8% open rate</strong>) - benchmark s&oacute;lido para cobranzas. La campa&ntilde;a del 06/03 a refis sin promesa logr&oacute; el mejor open rate (22%) con un universo m&aacute;s segmentado.</div>
+</div>
+<div class="section" id="cohorte">
+<h2 class="section-title">Cohorte Continua &middot; 168 cuentas desde Enero</h2>
+<p class="section-sub">Foco en el subconjunto de cuentas que est&aacute;n en cartera HOY y ya estaban siendo gestionadas en enero - muestra evoluci&oacute;n pura del barrido.</p>
+<div class="grid-3">
+<div class="cohort-card"><div class="kpi-label">Tama&ntilde;o de la cohorte</div><div class="kpi-value" id="coh-size">-</div><div class="kpi-sub">CUILs en GYM hoy &cap; ROMAN Enero</div></div>
+<div class="cohort-card"><div class="kpi-label">Cobertura acumulada</div><div class="kpi-value" id="coh-cov">-</div><div class="kpi-sub">% con contacto titular alguna vez</div></div>
+<div class="cohort-card"><div class="kpi-label">Cartera asociada</div><div class="kpi-value" id="coh-monto">-</div><div class="kpi-sub">ARS deuda total cohorte</div></div>
+</div>
+<div class="grid-2">
+<div class="card"><div class="card-title">Evoluci&oacute;n de gesti&oacute;n sobre cohorte (n=168)</div><div class="card-sub">% de la cohorte gestionada y contactada efectivamente por mes</div><div class="chart-wrap tall"><canvas id="ch-cohorte"></canvas></div></div>
+<div class="card"><div class="card-title">Caracterizaci&oacute;n de la cohorte</div><div id="coh-caract"></div></div>
+</div>
+<div class="alert-box"><strong>Lectura:</strong> de las 168 cuentas que vienen desde enero, el <strong>100% recibi&oacute; al menos una gesti&oacute;n</strong> y el <strong>83.3% (140) tuvo al menos una conversaci&oacute;n efectiva con titular</strong>. La ca&iacute;da de marzo en discado se compens&oacute; con campa&ntilde;as de SMS y email sobre la misma base.</div>
+</div>
+
+<div class="section" id="cx">
+<h2 class="section-title">Calidad CX &middot; An&aacute;lisis de Transcripciones</h2>
+<p class="section-sub">C&oacute;mo conversa Cinthya: ejemplos representativos de interacciones positivas, negativas y con cierre de promesa.</p>
+<div class="grid-3">
+<div class="card"><div class="card-title">Sentimiento global</div><div class="chart-wrap"><canvas id="ch-sent-global"></canvas></div></div>
+<div class="card"><div class="card-title">AHT por sentimiento</div><div class="card-sub">Conversaciones positivas duran m&aacute;s</div><div id="aht-sentim"></div></div>
+<div class="card"><div class="card-title">Patrones de cierre</div><div class="card-sub">Tipificaciones m&aacute;s comunes</div><div id="closure-patterns"></div></div>
+</div>
+<h3 style="font-size:16px; color:var(--success); margin:24px 0 12px;">Conversaciones con cierre de promesa de pago</h3>
+<div id="cx-pp"></div>
+<h3 style="font-size:16px; color:var(--warning); margin:24px 0 12px;">Casos representativos &middot; Sentimiento positivo</h3>
+<div id="cx-pos"></div>
+<h3 style="font-size:16px; color:var(--danger); margin:24px 0 12px;">Casos con fricci&oacute;n &middot; Sentimiento negativo</h3>
+<div id="cx-neg"></div>
+</div>
+<div class="section" id="insights">
+<h2 class="section-title">Insights y Recomendaciones</h2>
+<p class="section-sub">Lecturas accionables del per&iacute;odo Ene-May 2026 para optimizar la pr&oacute;xima campa&ntilde;a.</p>
+<h3 style="font-size:16px; color:var(--primary); margin:18px 0 12px;">Insights clave</h3>
+<div class="insight"><div class="insight-title">1 &middot; La tasa de contacto mejor&oacute; un 28% entre enero y abril</div><div class="insight-text">Pas&oacute; de 7,27% en enero a 9,35% en abril. La mejora se sostiene a pesar del aumento de volumen y refleja mejor calibraci&oacute;n del marcador y limpieza progresiva de la base.</div></div>
+<div class="insight"><div class="insight-title">2 &middot; Cinthya escal&oacute; +109% en PP de enero a abril manteniendo calidad</div><div class="insight-text">De 143 PP en enero a 299 en abril con AHT estable (~95s en titular). El AHT mediano de 95s sobre titular est&aacute; dentro del benchmark ROLO (90-110s) y por debajo del humano t&iacute;pico (180-240s).</div></div>
+<div class="insight"><div class="insight-title">3 &middot; La estrategia multicanal de marzo sostuvo el contacto sin discado</div><div class="insight-text">Con solo 5 jornadas de discado (vs 13-16 del resto de meses), igualmente se lleg&oacute; a la base con <strong>3.549 SMS + 4.584 emails (5 campa&ntilde;as)</strong>. El email de "No contactados" del 11/03 logr&oacute; 11,8% de open rate y la campa&ntilde;a a refis del 06/03 alcanz&oacute; 22% - benchmarks s&oacute;lidos para cobranzas.</div></div>
+<div class="insight"><div class="insight-title">4 &middot; El 9,8% de la cartera est&aacute; mal caracterizada (RESULT=9)</div><div class="insight-text">17.052 marcaciones (~9,85% del total) terminaron en "NO LLAMA" - indica tel&eacute;fonos inv&aacute;lidos o sin cobertura. Abril concentra el 53% de los RESULT=9, sugiriendo que la actualizaci&oacute;n de cartera de abril trajo datos sucios.</div></div>
+<div class="insight"><div class="insight-title">5 &middot; 83% de cobertura titular en cohorte continua</div><div class="insight-text">De los 168 CUILs gestionados desde enero, 140 tuvieron al menos una conversaci&oacute;n efectiva. Solo 28 quedaron como "fantasmas" (siempre buz&oacute;n o no llama) - candidatos a ruteo a humano o cierre por gesti&oacute;n agotada.</div></div>
+<div class="insight"><div class="insight-title">6 &middot; Sentimiento estable y ratio positivos:negativos saludable</div><div class="insight-text">87% de conversaciones con sentimiento neutral, 5% positivo, 8% negativo. La proporci&oacute;n se mantiene estable mes a mes - indica consistencia en el script y manejo de objeciones.</div></div>
+<h3 style="font-size:16px; color:var(--warning); margin:24px 0 12px;">Recomendaciones para la pr&oacute;xima campa&ntilde;a</h3>
+<div class="recommendation"><div class="insight-title">a &middot; Pre-filtrar la base por calidad de tel&eacute;fono antes de la entrega</div><div class="insight-text">Aplicar HLR/lookup sobre los tel&eacute;fonos con RESULT=9 hist&oacute;rico antes de re-cargar. Estimaci&oacute;n: +15-20% de marcaciones &uacute;tiles eliminando los inv&aacute;lidos cr&oacute;nicos.</div></div>
+<div class="recommendation"><div class="insight-title">b &middot; Foco en BTC (Best Time to Call) por segmento de mora</div><div class="insight-text">Cohortes con &gt;365 d&iacute;as de mora muestran mejor contacto en franja vespertina (15-19h). Ajustar pacing para concentrar marcaci&oacute;n de mora alta en esa franja.</div></div>
+<div class="recommendation"><div class="insight-title">c &middot; Activar derivaci&oacute;n a humano para "fantasmas" despu&eacute;s de 5 intentos</div><div class="insight-text">28 cuentas de la cohorte nunca tuvieron conversaci&oacute;n efectiva. Ruteo a un agente humano experto en reactivaci&oacute;n con 1 intento dirigido - recuperaci&oacute;n potencial alta dado el promedio de $1.86M ARS por CUIL.</div></div>
+<div class="recommendation"><div class="insight-title">d &middot; Capturar el monto comprometido como variable estructurada</div><div class="insight-text">El campo monto_compromiso muestra inconsistencias. Endurecer el prompt y la captura JSON para garantizar trazabilidad financiera 100%.</div></div>
+<div class="recommendation"><div class="insight-title">e &middot; Institucionalizar la combinaci&oacute;n voz + SMS + email como est&aacute;ndar mensual</div><div class="insight-text">La estrategia multicanal de marzo demostr&oacute; que mantener contacto v&iacute;a SMS/email durante huecos de cartera evita la fuga de la base. Sugerencia: <strong>SMS de aviso 24-48h antes del retorno al discado</strong> y email de seguimiento sobre los no contactados, en cada ciclo mensual.</div></div>
+<div class="recommendation"><div class="insight-title">f &middot; A/B test de ofertas en Tarjeta de Cr&eacute;dito (87% de la cohorte)</div><div class="insight-text">Probar 2 variantes de bonificaci&oacute;n inicial (porcentaje vs monto fijo) sobre el segmento de TC durante 5 jornadas. Medir conversi&oacute;n PP por variante.</div></div>
+<div class="recommendation"><div class="insight-title">g &middot; Escalar volumen en mayo manteniendo el ratio de calidad</div><div class="insight-text">Mayo arranc&oacute; con menor volumen (10,8k marcaciones en 2 d&iacute;as). Capacidad ROLO disponible para sostener 50-55k marcaciones/mes.</div></div>
+</div>
+</div>
+<div class="confidential">CONFIDENCIAL - USO INTERNO BANCOR + EVOLTIS &middot; La informaci&oacute;n contenida es propiedad exclusiva de Evoltis y no puede ser compartida fuera de la organizaci&oacute;n.</div>
+<script>
+const DATA = {"periodo": {"desde": "14/01/2026", "hasta": "06/05/2026"}, "cliente": "Bancor", "agente_ai": "Cinthya (ROLO Retell.AI)", "months": ["Enero", "Febrero", "Marzo", "Abril", "Mayo"], "gym_summary": {"total_filas": 9872, "cuils_unicos": 4895, "monto_total_ars": 26023663681.789944, "productos": {"Tarjeta de Crédito": 4449, "Cuenta Corriente": 391, "Préstamos Personales": 4936, "Préstamos Consolidados": 70, "Préstamos Refinanciados": 26}, "prioridad": {"1-ALTA": 6230, "3-BAJA": 1434, "2-MEDIA": 2208}, "mora_buckets": {"91-180": 1921, ">365": 3310, "181-365": 4599, "61-90": 30, "31-60": 12}}, "monthly": {"Enero": {"marcaciones": 50437, "connected": 3669, "tasa_contacto_pct": 7.27, "pct_contestador": 50.12, "pct_no_llama": 6.63, "phones_unicos": 3779, "dias_activos": 13, "vueltas_promedio": 13.35, "tipi_logcall": {"CONTESTADOR": 25280, "OCUPADO": 12357, "NO RESPONDE": 5788, "CONECTADO": 3669, "NO LLAMA": 3343}, "conversaciones": 3437, "sentimientos": {"Neutral": 3028, "Negativo": 192, "-": 110, "Positivo": 107}, "buzon": {"No": 3009, "Sí": 318, "": 110}, "aht_titular": 103.9, "aht_total": 40.2, "p90_dur": 136, "pp_logrado": 143, "monto_promesas_total": 463571660.0, "monto_promesas_avg": 3799767.7, "monto_promesas_median": 300000.0, "cuils_unicos": 1304, "cuils_titular": 694, "cuils_pp": 143, "tipif_top": {}}, "Febrero": {"marcaciones": 45769, "connected": 3698, "tasa_contacto_pct": 8.08, "pct_contestador": 52.54, "pct_no_llama": 7.03, "phones_unicos": 4586, "dias_activos": 16, "vueltas_promedio": 9.98, "tipi_logcall": {"CONTESTADOR": 24046, "OCUPADO": 9971, "NO RESPONDE": 4838, "CONECTADO": 3698, "NO LLAMA": 3216}, "conversaciones": 3529, "sentimientos": {"Neutral": 3158, "Positivo": 126, "Negativo": 184, "-": 61}, "buzon": {"No": 3160, "Sí": 308, "": 61}, "aht_titular": 94.5, "aht_total": 43.9, "p90_dur": 133, "pp_logrado": 251, "monto_promesas_total": 649152482.0, "monto_promesas_avg": 3136002.33, "monto_promesas_median": 227000.0, "cuils_unicos": 1445, "cuils_titular": 734, "cuils_pp": 201, "tipif_top": {}}, "Marzo": {"marcaciones": 13306, "connected": 1689, "tasa_contacto_pct": 12.69, "pct_contestador": 60.9, "pct_no_llama": 0.71, "phones_unicos": 3690, "dias_activos": 5, "vueltas_promedio": 3.61, "tipi_logcall": {"CONTESTADOR": 8103, "OCUPADO": 1945, "CONECTADO": 1689, "NO RESPONDE": 1474, "NO LLAMA": 95}, "conversaciones": 1628, "sentimientos": {"Negativo": 86, "Positivo": 35, "Neutral": 1507}, "buzon": {"No": 1490, "Sí": 138}, "aht_titular": 91.2, "aht_total": 36.4, "p90_dur": 117, "pp_logrado": 107, "monto_promesas_total": 31787210.0, "monto_promesas_avg": 369618.72, "monto_promesas_median": 125031.5, "cuils_unicos": 782, "cuils_titular": 306, "cuils_pp": 68, "tipif_top": {}}, "Abril": {"marcaciones": 52817, "connected": 4939, "tasa_contacto_pct": 9.35, "pct_contestador": 47.19, "pct_no_llama": 17.31, "phones_unicos": 8412, "dias_activos": 13, "vueltas_promedio": 6.28, "tipi_logcall": {"CONTESTADOR": 24924, "NO LLAMA": 9140, "OCUPADO": 7946, "NO RESPONDE": 5868, "CONECTADO": 4939}, "conversaciones": 4910, "sentimientos": {"Neutral": 4510, "Negativo": 323, "Positivo": 69, "-": 8}, "buzon": {"No": 4256, "Sí": 646, "": 8}, "aht_titular": 95.6, "aht_total": 37.6, "p90_dur": 122, "pp_logrado": 299, "monto_promesas_total": 206909533.0, "monto_promesas_avg": 789731.04, "monto_promesas_median": 120865.0, "cuils_unicos": 1944, "cuils_titular": 931, "cuils_pp": 232, "tipif_top": {}}, "Mayo": {"marcaciones": 10822, "connected": 992, "tasa_contacto_pct": 9.17, "pct_contestador": 53.13, "pct_no_llama": 11.62, "phones_unicos": 6264, "dias_activos": 2, "vueltas_promedio": 1.73, "tipi_logcall": {"CONTESTADOR": 5750, "OCUPADO": 1657, "NO LLAMA": 1258, "NO RESPONDE": 1165, "CONECTADO": 992}, "conversaciones": 952, "sentimientos": {"Neutral": 856, "Negativo": 72, "Positivo": 24}, "buzon": {"No": 807, "Sí": 145}, "aht_titular": 98.0, "aht_total": 39.8, "p90_dur": 126, "pp_logrado": 53, "monto_promesas_total": 25022785.0, "monto_promesas_avg": 568699.66, "monto_promesas_median": 185137.0, "cuils_unicos": 850, "cuils_titular": 279, "cuils_pp": 53, "tipif_top": {}}}, "cohort": {"cohorte_size": 168, "cohorte_cuils": [27145803778, 30716071940, 27133119510, 27145463322, 20378407452, 20117033504, 20180148257, 23208719904, 20371268643, 23426919974, 20205322281, 27133706289, 27109046324, 27227870775, 27213927995, 20435244093, 27339672127, 23361402944, 24363664454, 27144202827, 20234408020, 23357718104, 20337516123, 20163890780, 20230892637, 27941089890, 27351609449, 27402493033, 27209965173, 20303727222, 20366286455, 23108962429, 27166993534, 20170586752, 27384179334, 20165083785, 20374366859, 20129206412, 20190976654, 23105515154, 20420506776, 27044198555, 20146406050, 20164851363, 27443697832, 27128028841, 20322565802, 23409835694, 27132213939, 20130510516, 20384107703, 20216935099, 20263301820, 23305795259, 27217546430, 27359637700, 27231959241, 20164041930, 20322218703, 27228807376, 27373206224, 27226876117, 20394224856, 20237527772, 20421605085, 20144237790, 27327848157, 27428917990, 27230780647, 27133735149, 27219015408, 20232279282, 20160463091, 27174034163, 27144085235, 27334789883, 27132357884, 20175489275, 20208723708, 20310983935, 27374916349, 27327722749, 27174043391, 20382821123, 23205669124, 27169475844, 20141584643, 27215475463, 27429812483, 20280417549, 20185135889, 23386486034, 27102491926, 20205765914, 20210139932, 20415997729, 20141835557, 20396200741, 27130239280, 20107877682, 27219569462, 20213941047, 27227472184, 27315194682, 27422600510, 27162382654, 27109065035, 20405156173, 20427842895, 20218951504, 27231981395, 20316464980, 20121556309, 20126570326, 20394219356, 20173864796, 27220179295, 23127872864, 27190076259, 20249644901, 20243673969, 20438807927, 20361845111, 27183435642, 20348153723, 27160671098, 27381786493, 27380011900, 20167444351, 20211655551, 20131535229, 20328748933, 23228930954, 27229952396, 20277994896, 27948745106, 20144758162, 27106805143, 20177298841, 27317309851, 27179242910, 27316772256, 27185710497, 27301246906, 27415993787, 27272466365, 27221595594, 20226587595, 20167904204, 23115575759, 20381084117, 20215039960, 27961916890, 20205708252, 20205319132, 27340105694, 20145332703, 27214000097, 20465907682, 20222871523, 27136009708, 20261806577, 20200775156, 27216425974, 20341643768, 20280266745, 20370855421, 20208043006], "cohort_evolution": {"Enero": {"gestionados": 168, "titular_contacto": 124}, "Febrero": {"gestionados": 126, "titular_contacto": 94}, "Marzo": {"gestionados": 85, "titular_contacto": 44}, "Abril": {"gestionados": 96, "titular_contacto": 74}, "Mayo": {"gestionados": 40, "titular_contacto": 19}}, "cohort_managed_ever": 168, "cohort_titular_ever": 140, "caracterizacion": {"cartera_total": {"n": 4895, "monto_total": 17279806257.639996, "monto_avg": 3530093.2089152187, "mora_avg": 303.9867211440245, "productos": {"Tarjeta de Crédito": 3687, "Préstamos Personales": 1040, "Cuenta Corriente": 130, "Préstamos Refinanciados": 25, "Préstamos Consolidados": 13}, "prioridad": {"1-ALTA": 2177, "2-MEDIA": 1461, "3-BAJA": 1257}}, "cohorte_continua": {"n": 168, "monto_total": 312178855.79999995, "monto_avg": 1858207.4749999996, "mora_avg": 311.79761904761904, "productos": {"Tarjeta de Crédito": 147, "Préstamos Personales": 13, "Cuenta Corriente": 8}, "prioridad": {"3-BAJA": 51, "1-ALTA": 81, "2-MEDIA": 36}}, "cohorte_managed": {"n": 168, "monto_total": 312178855.79999995, "monto_avg": 1858207.4749999996, "mora_avg": 311.79761904761904, "productos": {"Tarjeta de Crédito": 147, "Préstamos Personales": 13, "Cuenta Corriente": 8}, "prioridad": {"3-BAJA": 51, "1-ALTA": 81, "2-MEDIA": 36}}, "cohorte_titular": {"n": 140, "monto_total": 254838027.01999998, "monto_avg": 1820271.6215714284, "mora_avg": 317.7857142857143, "productos": {"Tarjeta de Crédito": 122, "Préstamos Personales": 12, "Cuenta Corriente": 6}, "prioridad": {"3-BAJA": 43, "1-ALTA": 64, "2-MEDIA": 33}}}}, "cx_samples": {"positivos": [{"mes": "Enero", "fecha": "30/1/2026 17:12", "sentim": "Positivo", "exit": "No", "buzon": "No", "dur": 50, "tipi": "", "resumen": "El agente contactó a Muriñigo Cristian Jeremías para ofrecerle una bonificación sobre su deuda, y el usuario aceptó el monto ofrecido. El agente preguntó para qué fecha podría realizar el pago, pero la llamada terminó antes de obtener una fecha de compromiso."}, {"mes": "Enero", "fecha": "30/1/2026 17:06", "sentim": "Positivo", "exit": "Sí", "buzon": "No", "dur": 181, "tipi": "", "resumen": "El agente de BANCOR contactó a Peralta Cristian Emanuel para negociar una deuda. El usuario aceptó realizar un pago parcial de veinte mil pesos antes del viernes y confirmó la validez del correo electrónico para recibir el cupón de pago."}, {"mes": "Enero", "fecha": "30/1/2026 17:04", "sentim": "Positivo", "exit": "Sí", "buzon": "No", "dur": 138, "tipi": "", "resumen": "La agente Cynthia contactó a ARCE ELIZABETH para gestionar una deuda y le ofreció una bonificación para cancelar el total abonando $95,765.90. La usuaria aceptó el monto y se comprometió a pagar mañana, solicitando además un cupón de pago que será enviado a su correo electrónico confirmado."}, {"mes": "Enero", "fecha": "30/1/2026 10:43", "sentim": "Positivo", "exit": "Sí", "buzon": "No", "dur": 152, "tipi": "", "resumen": "El usuario confirmó su identidad y solicitó una refinanciación en cuotas. Se acordó un pago parcial de quinientos mil pesos a realizarse antes del viernes 6 de febrero, y el agente enviará un cupón de pago al correo electrónico confirmado por el usuario."}, {"mes": "Enero", "fecha": "29/1/2026 16:47", "sentim": "Positivo", "exit": "Sí", "buzon": "No", "dur": 137, "tipi": "", "resumen": "El agente contactó a Castillo Edelberto Agustín para ofrecerle una bonificación sobre su deuda, proponiendo cancelar el total abonando $112,867.67. El usuario aceptó el monto y se comprometió tentativamente a pagar el 30 de enero, aunque expresó que intentaría reunir el dinero para esa fecha. El acuerdo quedó registrado y el agente explicó los pasos a seguir."}, {"mes": "Enero", "fecha": "29/1/2026 16:40", "sentim": "Positivo", "exit": "Sí", "buzon": "No", "dur": 93, "tipi": "", "resumen": "La usuaria confirma su identidad y menciona que ya realizó el pago hoy en la sucursal de Estrada, aunque debe volver mañana a firmar por un inconveniente en el sistema. El agente toma nota de la información y cierra la llamada."}, {"mes": "Enero", "fecha": "29/1/2026 16:21", "sentim": "Positivo", "exit": "Sí", "buzon": "No", "dur": 144, "tipi": "", "resumen": "El agente contactó a Enrique Daniel Venencia para ofrecerle una bonificación sobre su deuda. El usuario aceptó realizar un pago parcial de 400 pesos el jueves 29 de enero y confirmó su correo electrónico para recibir el cupón de pago."}, {"mes": "Enero", "fecha": "29/1/2026 16:06", "sentim": "Positivo", "exit": "Sí", "buzon": "No", "dur": 238, "tipi": "", "resumen": "La agente Cynthia contactó a Gloria Navarro para negociar el pago de una deuda. Se acordó una entrega parcial de seiscientos mil pesos antes del jueves 5 de febrero, y la usuaria confirmó que el correo electrónico proporcionado es correcto para recibir el cupón de pago."}, {"mes": "Enero", "fecha": "29/1/2026 16:04", "sentim": "Positivo", "exit": "Sí", "buzon": "No", "dur": 68, "tipi": "", "resumen": "La usuaria confirmó que ya arregló la deuda con el estudio Evoltis a través del banco, en un plan de 36 cuotas que se descontarán de su sueldo. No pudo precisar monto, fecha ni lugar de pago, pero indicó que el acuerdo ya está en marcha. La agente tomó nota y cerró la llamada cordialmente."}, {"mes": "Enero", "fecha": "29/1/2026 16:03", "sentim": "Positivo", "exit": "Sí", "buzon": "No", "dur": 157, "tipi": "", "resumen": "El agente contactó a Francisco Pedraza para ofrecerle una bonificación y cancelar su deuda abonando $1.874.422,39. El usuario aceptó el monto y se comprometió a pagar antes del 30 de enero, acordando depositar el dinero en su cuenta para el débito automático. La llamada finalizó con el acuerdo registrado y sin dudas pendientes."}, {"mes": "Enero", "fecha": "29/1/2026 12:50", "sentim": "Positivo", "exit": "Sí", "buzon": "No", "dur": 112, "tipi": "", "resumen": "La agente Cynthia contactó a Maria Elena Velazquez para gestionar una deuda. La usuaria no pudo abonar el total ofrecido pero acordó realizar un pago parcial de 200,000 pesos el 1 de febrero. Se confirmó el correo electrónico para el envío del cupón de pago."}, {"mes": "Enero", "fecha": "29/1/2026 12:47", "sentim": "Positivo", "exit": "Sí", "buzon": "No", "dur": 247, "tipi": "", "resumen": "El agente de BANCOR contactó a Moreyra Damian para negociar el pago de una deuda, ofreciendo una bonificación significativa. El usuario aceptó realizar un pago parcial de entre un millón y un millón y medio de pesos antes del jueves, 5 de febrero, y se acordó registrar este compromiso. El usuario también solicitó comunicación por WhatsApp para detalles adicionales."}, {"mes": "Enero", "fecha": "29/1/2026 12:37", "sentim": "Positivo", "exit": "Sí", "buzon": "No", "dur": 214, "tipi": "", "resumen": "La agente Cynthia de BANCOR contactó a Carolina Larrain para ofrecerle una bonificación sobre su deuda. La usuaria aceptó realizar un pago parcial de cuarenta mil pesos y se comprometió a abonarlo mañana, acordando el depósito en su cuenta para el débito automático."}, {"mes": "Enero", "fecha": "29/1/2026 12:26", "sentim": "Positivo", "exit": "Sí", "buzon": "No", "dur": 178, "tipi": "", "resumen": "La agente Cynthia contactó a Yanina Herrera para ofrecerle una bonificación sobre su deuda, y la usuaria confirmó su intención de pagar. Se acordó que la usuaria depositará el dinero en su cuenta de BANCOR o, en caso de no poder, recibirá un cupón de pago por mail. El usuario confirmó parcialmente el correo electrónico y se comprometió a regularizar la deuda."}, {"mes": "Enero", "fecha": "29/1/2026 12:19", "sentim": "Positivo", "exit": "Sí", "buzon": "No", "dur": 52, "tipi": "", "resumen": "La usuaria confirmó que ya realizó un plan de pago con el banco y explicó que debe entregar cincuenta mil pesos y luego cuotas de cincuenta mil, esperando cobrar su jubilación para completar el trámite. La agente tomó nota de la información y finalizó la llamada cordialmente."}, {"mes": "Enero", "fecha": "29/1/2026 12:13", "sentim": "Positivo", "exit": "Sí", "buzon": "No", "dur": 179, "tipi": "", "resumen": "La agente Cynthia contactó a Yoselin Nazzetta para ofrecerle una bonificación sobre su deuda, logrando que la usuaria acepte pagar el monto total bonificado de $1.187.763,46. La usuaria confirmó que intentará abonar el importe hoy y validó su correo electrónico para recibir el cupón de pago. Se registró el acuerdo y se enviará la información por email."}, {"mes": "Enero", "fecha": "29/1/2026 12:05", "sentim": "Positivo", "exit": "Sí", "buzon": "No", "dur": 76, "tipi": "", "resumen": "La usuaria informó que ya abonó el total de la deuda alrededor del 15 o 16 de enero a través de la app. El agente tomó nota de la información y finalizó la llamada agradeciendo."}, {"mes": "Enero", "fecha": "28/1/2026 17:20", "sentim": "Positivo", "exit": "Sí", "buzon": "No", "dur": 169, "tipi": "", "resumen": "El usuario confirmó su identidad y expresó interés en regularizar la deuda, aunque actualmente no dispone del monto total. Se acordó una entrega mínima de 1.000 pesos antes del miércoles 4 de febrero, y el agente enviará el cupón de pago al correo electrónico confirmado por el usuario."}, {"mes": "Enero", "fecha": "28/1/2026 17:18", "sentim": "Positivo", "exit": "Sí", "buzon": "No", "dur": 133, "tipi": "", "resumen": "El usuario acepta una refinanciación y acuerda realizar un pago parcial de trescientos mil pesos el miércoles 4 de febrero. El agente confirma el acuerdo y enviará el cupón de pago al correo electrónico proporcionado."}, {"mes": "Enero", "fecha": "28/1/2026 13:38", "sentim": "Positivo", "exit": "Sí", "buzon": "No", "dur": 207, "tipi": "", "resumen": "La llamada fue atendida por la esposa de PEREYRA MARIO ROQUE, quien confirmó encargarse de los pagos. Se negoció un pago parcial de 25,000 pesos a realizarse antes del 4 de febrero, quedando el acuerdo registrado y las instrucciones claras para el débito automático."}, {"mes": "Enero", "fecha": "28/1/2026 13:36", "sentim": "Positivo", "exit": "Sí", "buzon": "No", "dur": 166, "tipi": "", "resumen": "La agente Cynthia contactó a Patricia Bazán para ofrecerle una bonificación sobre su deuda. La usuaria acordó realizar un pago parcial de tres millones antes del 30 de enero y confirmó que el correo electrónico proporcionado es correcto para recibir el cupón de pago."}, {"mes": "Enero", "fecha": "28/1/2026 13:24", "sentim": "Positivo", "exit": "Sí", "buzon": "No", "dur": 183, "tipi": "", "resumen": "La agente Cynthia contactó a Ana Carolina Gigena Parola para ofrecerle una bonificación sobre su deuda y acordaron un pago parcial de cien mil pesos a realizarse el 3 de febrero. El usuario confirmó el correo electrónico para recibir el cupón de pago y se mostró dispuesto a regularizar la situación."}, {"mes": "Enero", "fecha": "28/1/2026 13:21", "sentim": "Positivo", "exit": "Sí", "buzon": "No", "dur": 118, "tipi": "", "resumen": "El agente contactó a Luis Ernesto Garcés León para ofrecerle una bonificación sobre su deuda, proponiendo cancelar el total por $4.106.976,27. El usuario aceptó el monto y se comprometió a pagar antes del 30 de enero, quedando registrado el acuerdo de pago."}, {"mes": "Enero", "fecha": "27/1/2026 17:34", "sentim": "Positivo", "exit": "Sí", "buzon": "No", "dur": 81, "tipi": "", "resumen": "El agente Cynthia contactó a Acosta Franco Santos para ofrecerle una bonificación sobre su deuda, acordando el pago total de $962,316.04. El usuario aceptó el monto y confirmó que realizará el pago hoy. El agente explicó el procedimiento y cerró la llamada cordialmente."}, {"mes": "Enero", "fecha": "27/1/2026 17:28", "sentim": "Positivo", "exit": "Sí", "buzon": "No", "dur": 96, "tipi": "", "resumen": "La agente Cynthia ofreció una bonificación para cancelar la deuda total por $11.358,43, a lo que la usuaria aceptó y acordó realizar el pago la semana siguiente, antes del viernes 30 de enero. Se explicó el procedimiento de pago y la usuaria no expresó dudas adicionales."}], "negativos": [{"mes": "Enero", "fecha": "30/1/2026 17:44", "sentim": "Negativo", "exit": "No", "buzon": "No", "dur": 22, "tipi": "", "resumen": "El asistente virtual contactó al número registrado para hablar con HOSMAN GUILLERMO ALEJ, pero la persona que atendió indicó que no era el titular ni responsable de la cuenta y cortó la llamada."}, {"mes": "Enero", "fecha": "30/1/2026 17:42", "sentim": "Negativo", "exit": "Sí", "buzon": "No", "dur": 120, "tipi": "", "resumen": "El agente contactó a Vega Edgar Fabio para ofrecerle una bonificación sobre su deuda y alternativas de pago parcial, pero el usuario indicó que no tiene fondos para abonar en este momento. El agente sugirió comunicarse por WhatsApp para otras alternativas y cerró la llamada."}, {"mes": "Enero", "fecha": "30/1/2026 17:36", "sentim": "Negativo", "exit": "Sí", "buzon": "No", "dur": 99, "tipi": "", "resumen": "El agente contactó a Pedro Rafael Morillo para ofrecerle una bonificación sobre su deuda y alternativas de pago, pero el usuario manifestó no tener fondos y expresó frustración por la falta de soluciones previas. La llamada finalizó sin acuerdo de pago y se sugirió contactar por WhatsApp para más opciones."}, {"mes": "Enero", "fecha": "30/1/2026 17:18", "sentim": "Negativo", "exit": "No", "buzon": "No", "dur": 42, "tipi": "", "resumen": "El agente contactó a un usuario que confirmó no ser el titular ni conocerlo, indicando que el número es incorrecto y solicitando no ser llamado nuevamente. La llamada fue cerrada cordialmente por el agente."}, {"mes": "Enero", "fecha": "30/1/2026 17:11", "sentim": "Negativo", "exit": "No", "buzon": "No", "dur": 4, "tipi": "", "resumen": "El usuario atendió la llamada y realizó un comentario irónico sobre el pago, pero la llamada fue cortada abruptamente antes de que el agente pudiera continuar la gestión."}, {"mes": "Enero", "fecha": "30/1/2026 17:08", "sentim": "Negativo", "exit": "Sí", "buzon": "No", "dur": 117, "tipi": "", "resumen": "La agente Cynthia contactó a Elva Zamora para ofrecerle una bonificación sobre su deuda, pero la usuaria manifestó no tener trabajo ni fondos para pagar, rechazando tanto el pago total como una entrega parcial. La agente sugirió comunicarse por WhatsApp para otras alternativas y cerró la llamada."}, {"mes": "Enero", "fecha": "30/1/2026 10:47", "sentim": "Negativo", "exit": "Sí", "buzon": "No", "dur": 9, "tipi": "", "resumen": "El usuario solicitó explícitamente no recibir más llamadas. El agente confirmó que tomaba nota del pedido y cerró la llamada cordialmente."}, {"mes": "Enero", "fecha": "30/1/2026 10:41", "sentim": "Negativo", "exit": "No", "buzon": "No", "dur": 57, "tipi": "", "resumen": "El agente contactó a Jorge Gabriel Gamarra para ofrecerle una bonificación sobre su deuda y le propuso cancelar el total con un pago reducido o realizar una entrega parcial. El usuario indicó que no puede pagar nada en este momento y la llamada finalizó sin acuerdo."}, {"mes": "Enero", "fecha": "30/1/2026 10:33", "sentim": "Negativo", "exit": "Sí", "buzon": "No", "dur": 95, "tipi": "", "resumen": "La usuaria confirmó su identidad y explicó que no puede pagar la deuda ofrecida debido a falta de trabajo y recursos económicos. El agente informó sobre el atraso y las consecuencias, pero la usuaria reiteró su imposibilidad de pago y solicitó dejar constancia de su situación. La llamada finalizó cordialmente sin acuerdo de pago."}, {"mes": "Enero", "fecha": "30/1/2026 10:20", "sentim": "Negativo", "exit": "No", "buzon": "No", "dur": 23, "tipi": "", "resumen": "El usuario expresó su deseo de hablar con un agente humano y no con la asistente virtual, mostrando molestia por las reiteradas llamadas. La llamada fue interrumpida antes de que se pudiera avanzar en la gestión."}, {"mes": "Enero", "fecha": "30/1/2026 10:18", "sentim": "Negativo", "exit": "Sí", "buzon": "No", "dur": 81, "tipi": "", "resumen": "La agente Cynthia contactó a Rocio Avila para ofrecerle una bonificación sobre su deuda, pero la usuaria indicó que está sin trabajo y no puede abonar ni siquiera un pago parcial. La llamada finalizó sin acuerdo de pago ni compromiso futuro."}, {"mes": "Enero", "fecha": "30/1/2026 10:14", "sentim": "Negativo", "exit": "Sí", "buzon": "No", "dur": 120, "tipi": "", "resumen": "La agente Cynthia contactó a Carmen Gutierrez para gestionar una deuda de más de veinte millones. La usuaria manifestó imposibilidad total de pago por su situación económica y rechazó las alternativas ofrecidas, solicitando información sobre otras opciones. La agente sugirió comunicarse por WhatsApp para explorar alternativas y cerró la llamada."}, {"mes": "Enero", "fecha": "29/1/2026 16:51", "sentim": "Negativo", "exit": "No", "buzon": "No", "dur": 55, "tipi": "", "resumen": "La agente Cynthia contactó a Camila Pereyra para ofrecerle una bonificación sobre su deuda, pero la usuaria rechazó la propuesta y no manifestó interés en abonar el monto total. La agente ofreció la opción de una entrega parcial y canal alternativo de contacto, pero la llamada finalizó sin acuerdo."}, {"mes": "Enero", "fecha": "29/1/2026 16:45", "sentim": "Negativo", "exit": "Sí", "buzon": "No", "dur": 209, "tipi": "", "resumen": "La agente Cynthia contactó a Urbano Rosa para ofrecerle una bonificación sobre su deuda, pero la usuaria manifestó no tener fondos suficientes debido a su situación de jubilada y viuda. No se llegó a un acuerdo de pago y la usuaria indicó que no podrá abonar hasta el mes siguiente, si su situación mejora. La llamada finalizó con la sugerencia de contactar por WhatsApp para otras alternativas."}, {"mes": "Enero", "fecha": "29/1/2026 16:29", "sentim": "Negativo", "exit": "No", "buzon": "No", "dur": 47, "tipi": "", "resumen": "La asistente virtual contactó a una persona preguntando por Quinteros Mariela Beatriz, pero la usuaria aclaró que no es esa persona y que no la conoce. La llamada finalizó tras la aclaración de la usuaria."}, {"mes": "Enero", "fecha": "29/1/2026 12:48", "sentim": "Negativo", "exit": "No", "buzon": "No", "dur": 58, "tipi": "", "resumen": "El agente contactó a Alejandro Rodríguez para ofrecerle una bonificación sobre su deuda, pero el usuario indicó que no podía pagar y solicitó hablar con una persona. El agente ofreció la opción de una entrega parcial y canal alternativo de contacto, pero no se llegó a un acuerdo de pago."}, {"mes": "Enero", "fecha": "29/1/2026 12:44", "sentim": "Negativo", "exit": "Sí", "buzon": "No", "dur": 100, "tipi": "", "resumen": "El agente contactó a Nicolás Emanuel Fernández para ofrecerle una bonificación sobre su deuda y alternativas de pago. El usuario indicó que no puede abonar nada porque está sin trabajo. El agente sugirió comunicarse por WhatsApp para otras opciones y cerró la llamada."}, {"mes": "Enero", "fecha": "29/1/2026 12:43", "sentim": "Negativo", "exit": "Sí", "buzon": "No", "dur": 131, "tipi": "", "resumen": "La agente Cynthia contactó a Daiana Soledad Bruno para ofrecerle una bonificación sobre su deuda, pero la usuaria manifestó no poder pagar ni el monto total ni un pago parcial debido a falta de trabajo y responsabilidades familiares. La agente dejó asentado que no cuenta con fondos y le sugirió comunicarse por WhatsApp para otras alternativas."}, {"mes": "Enero", "fecha": "29/1/2026 12:38", "sentim": "Negativo", "exit": "Sí", "buzon": "No", "dur": 135, "tipi": "", "resumen": "La usuaria, Vega Claudia Gabriela, manifestó que le están descontando mensualmente casi novecientos mil pesos pero la deuda sigue figurando como impaga. Expresó su confusión y solicitó que la gestión se realice directamente en la sucursal, ya que no ve reflejados los pagos. El agente sugirió comunicarse por WhatsApp para otras alternativas y dejó asentado que no cuenta con los fondos."}, {"mes": "Enero", "fecha": "29/1/2026 12:37", "sentim": "Negativo", "exit": "No", "buzon": "No", "dur": 135, "tipi": "", "resumen": "El agente Cynthia contactó a GONZALEZ EDGIDIO ALBERTO para gestionar una deuda con BANCOR, ofreciendo una bonificación para cancelar el total o una refinanciación. El usuario negó tener relación con el banco y no mostró voluntad de pago, finalizando la llamada sin acuerdo."}, {"mes": "Enero", "fecha": "29/1/2026 12:34", "sentim": "Negativo", "exit": "No", "buzon": "No", "dur": 82, "tipi": "", "resumen": "El agente contactó a GUTIERREZ HERZ PABLO ALEJANDRO para ofrecerle una bonificación sobre su deuda, pero el usuario rechazó la propuesta y no mostró interés en acordar un pago. El agente ofreció la opción de una entrega parcial y canal alternativo por WhatsApp, pero no se concretó ningún compromiso."}, {"mes": "Enero", "fecha": "29/1/2026 12:34", "sentim": "Negativo", "exit": "No", "buzon": "No", "dur": 25, "tipi": "", "resumen": "La usuaria confirmó su identidad y expresó molestia por llamadas previas que se cortaban, mencionando que ya puede comunicarse con su abogado. La agente intentó iniciar la gestión de cobranza, pero la llamada fue interrumpida por el usuario antes de avanzar."}, {"mes": "Enero", "fecha": "29/1/2026 12:31", "sentim": "Negativo", "exit": "No", "buzon": "No", "dur": 293, "tipi": "", "resumen": "El agente contactó a Juan Carlos Vilches para informarle sobre una deuda y ofrecerle una bonificación para cancelarla. El usuario expresó desconfianza debido a experiencias previas de estafa, solicitó información detallada y manifestó que solo pagaría directamente en el banco tras verificar la deuda. El agente recomendó acudir a una sucursal para mayor seguridad y cerró la llamada."}, {"mes": "Enero", "fecha": "29/1/2026 12:30", "sentim": "Negativo", "exit": "Sí", "buzon": "No", "dur": 155, "tipi": "", "resumen": "El agente contactó a Miguel Brunetto para ofrecerle una bonificación sobre su deuda, pero el usuario explicó que no puede pagar hasta el 12 de febrero porque solo cobra la mínima jubilación y no tiene ingresos adicionales. El usuario reiteró su imposibilidad de pago antes de esa fecha y el agente sugirió comunicarse por WhatsApp para otras alternativas."}, {"mes": "Enero", "fecha": "29/1/2026 12:28", "sentim": "Negativo", "exit": "No", "buzon": "No", "dur": 42, "tipi": "", "resumen": "La llamada fue respondida por una persona que indicó que el número estaba equivocado y que no conocía a GUTIERREZ MARIO RICARDO. No se logró avanzar con la gestión de cobranza."}], "promesas": [{"mes": "Enero", "fecha": "30/1/2026 17:12", "sentim": "Positivo", "exit": "No", "buzon": "No", "dur": 50, "tipi": "", "resumen": "El agente contactó a Muriñigo Cristian Jeremías para ofrecerle una bonificación sobre su deuda, y el usuario aceptó el monto ofrecido. El agente preguntó para qué fecha podría realizar el pago, pero la llamada terminó antes de obtener una fecha de compromiso."}, {"mes": "Enero", "fecha": "30/1/2026 17:06", "sentim": "Positivo", "exit": "Sí", "buzon": "No", "dur": 181, "tipi": "", "resumen": "El agente de BANCOR contactó a Peralta Cristian Emanuel para negociar una deuda. El usuario aceptó realizar un pago parcial de veinte mil pesos antes del viernes y confirmó la validez del correo electrónico para recibir el cupón de pago."}, {"mes": "Enero", "fecha": "30/1/2026 17:04", "sentim": "Positivo", "exit": "Sí", "buzon": "No", "dur": 138, "tipi": "", "resumen": "La agente Cynthia contactó a ARCE ELIZABETH para gestionar una deuda y le ofreció una bonificación para cancelar el total abonando $95,765.90. La usuaria aceptó el monto y se comprometió a pagar mañana, solicitando además un cupón de pago que será enviado a su correo electrónico confirmado."}, {"mes": "Enero", "fecha": "30/1/2026 10:54", "sentim": "Neutral", "exit": "Sí", "buzon": "No", "dur": 122, "tipi": "", "resumen": "La agente Cynthia contactó a Rodriguez Fabiana de los Angeles para ofrecerle una bonificación sobre su deuda. La usuaria indicó que solo podría abonar seiscientos mil pesos el 5 de febrero para refinanciar, acuerdo que fue registrado y se enviará un cupón de pago al correo confirmado."}, {"mes": "Enero", "fecha": "30/1/2026 10:43", "sentim": "Positivo", "exit": "Sí", "buzon": "No", "dur": 152, "tipi": "", "resumen": "El usuario confirmó su identidad y solicitó una refinanciación en cuotas. Se acordó un pago parcial de quinientos mil pesos a realizarse antes del viernes 6 de febrero, y el agente enviará un cupón de pago al correo electrónico confirmado por el usuario."}, {"mes": "Enero", "fecha": "30/1/2026 10:41", "sentim": "Neutral", "exit": "Sí", "buzon": "No", "dur": 142, "tipi": "", "resumen": "La agente Cynthia contactó a Bustos Rocio Belén para gestionar una deuda y ofreció una bonificación. La usuaria no pudo abonar el total, pero acordó realizar un pago parcial de cien mil pesos el viernes 6 de febrero. El cupón de pago será enviado por WhatsApp, ya que el correo electrónico no era correcto."}, {"mes": "Enero", "fecha": "30/1/2026 10:33", "sentim": "Neutral", "exit": "Sí", "buzon": "No", "dur": 118, "tipi": "", "resumen": "El agente contactó a Fernando Cerda para gestionar una deuda y le ofreció una bonificación para cancelar el total, pero el usuario rechazó la oferta y propuso abonar $200. Se acordó el pago parcial de $200 para el 6 de febrero y el agente explicó el procedimiento para el débito automático. La llamada finalizó cordialmente con el acuerdo registrado."}, {"mes": "Enero", "fecha": "30/1/2026 10:16", "sentim": "Neutral", "exit": "Sí", "buzon": "No", "dur": 160, "tipi": "", "resumen": "La agente Cynthia contactó a Jacqueline Micaela Díaz para gestionar una deuda y ofreció una bonificación. La usuaria, actualmente sin trabajo, acordó realizar un pago parcial de 200,000 pesos el viernes 6 de febrero y confirmó la validez de su correo electrónico para recibir el cupón de pago."}, {"mes": "Enero", "fecha": "30/1/2026 10:11", "sentim": "Neutral", "exit": "Sí", "buzon": "No", "dur": 130, "tipi": "", "resumen": "La agente Cynthia ofreció una bonificación para cancelar la deuda total, pero la usuaria indicó que no podía pagar el monto total por falta de trabajo. Se acordó un pago parcial de 20.000 pesos antes del viernes 6 de febrero. La usuaria aceptó y se registró el acuerdo."}, {"mes": "Enero", "fecha": "29/1/2026 16:47", "sentim": "Positivo", "exit": "Sí", "buzon": "No", "dur": 137, "tipi": "", "resumen": "El agente contactó a Castillo Edelberto Agustín para ofrecerle una bonificación sobre su deuda, proponiendo cancelar el total abonando $112,867.67. El usuario aceptó el monto y se comprometió tentativamente a pagar el 30 de enero, aunque expresó que intentaría reunir el dinero para esa fecha. El acuerdo quedó registrado y el agente explicó los pasos a seguir."}, {"mes": "Enero", "fecha": "29/1/2026 16:21", "sentim": "Positivo", "exit": "Sí", "buzon": "No", "dur": 144, "tipi": "", "resumen": "El agente contactó a Enrique Daniel Venencia para ofrecerle una bonificación sobre su deuda. El usuario aceptó realizar un pago parcial de 400 pesos el jueves 29 de enero y confirmó su correo electrónico para recibir el cupón de pago."}, {"mes": "Enero", "fecha": "29/1/2026 16:06", "sentim": "Positivo", "exit": "Sí", "buzon": "No", "dur": 238, "tipi": "", "resumen": "La agente Cynthia contactó a Gloria Navarro para negociar el pago de una deuda. Se acordó una entrega parcial de seiscientos mil pesos antes del jueves 5 de febrero, y la usuaria confirmó que el correo electrónico proporcionado es correcto para recibir el cupón de pago."}, {"mes": "Enero", "fecha": "29/1/2026 16:06", "sentim": "Neutral", "exit": "Sí", "buzon": "No", "dur": 141, "tipi": "", "resumen": "La agente Cynthia contactó a Karen Maidana para negociar una deuda. La usuaria acordó realizar una entrega parcial de sesenta mil pesos el jueves 5 de febrero y solicitó recibir el cupón de pago por WhatsApp, ya que el correo electrónico mencionado no era correcto."}, {"mes": "Enero", "fecha": "29/1/2026 16:03", "sentim": "Positivo", "exit": "Sí", "buzon": "No", "dur": 157, "tipi": "", "resumen": "El agente contactó a Francisco Pedraza para ofrecerle una bonificación y cancelar su deuda abonando $1.874.422,39. El usuario aceptó el monto y se comprometió a pagar antes del 30 de enero, acordando depositar el dinero en su cuenta para el débito automático. La llamada finalizó con el acuerdo registrado y sin dudas pendientes."}, {"mes": "Enero", "fecha": "29/1/2026 12:50", "sentim": "Positivo", "exit": "Sí", "buzon": "No", "dur": 112, "tipi": "", "resumen": "La agente Cynthia contactó a Maria Elena Velazquez para gestionar una deuda. La usuaria no pudo abonar el total ofrecido pero acordó realizar un pago parcial de 200,000 pesos el 1 de febrero. Se confirmó el correo electrónico para el envío del cupón de pago."}, {"mes": "Enero", "fecha": "29/1/2026 12:49", "sentim": "Neutral", "exit": "Sí", "buzon": "No", "dur": 295, "tipi": "", "resumen": "La agente Cynthia contactó a Natalia Lucía De Bortoli para gestionar una deuda y ofreció una bonificación. La usuaria no pudo abonar el monto total, pero acordó realizar un pago parcial de cien mil pesos el viernes. Se confirmó el correo electrónico para el envío del cupón de pago."}, {"mes": "Enero", "fecha": "29/1/2026 12:47", "sentim": "Positivo", "exit": "Sí", "buzon": "No", "dur": 247, "tipi": "", "resumen": "El agente de BANCOR contactó a Moreyra Damian para negociar el pago de una deuda, ofreciendo una bonificación significativa. El usuario aceptó realizar un pago parcial de entre un millón y un millón y medio de pesos antes del jueves, 5 de febrero, y se acordó registrar este compromiso. El usuario también solicitó comunicación por WhatsApp para detalles adicionales."}, {"mes": "Enero", "fecha": "29/1/2026 12:37", "sentim": "Positivo", "exit": "Sí", "buzon": "No", "dur": 214, "tipi": "", "resumen": "La agente Cynthia de BANCOR contactó a Carolina Larrain para ofrecerle una bonificación sobre su deuda. La usuaria aceptó realizar un pago parcial de cuarenta mil pesos y se comprometió a abonarlo mañana, acordando el depósito en su cuenta para el débito automático."}, {"mes": "Enero", "fecha": "29/1/2026 12:36", "sentim": "Neutral", "exit": "Sí", "buzon": "No", "dur": 119, "tipi": "", "resumen": "La agente Cynthia contactó a María Laura Springer para negociar el pago de una deuda. La usuaria explicó su situación económica y acordó realizar un pago parcial de 200,000 pesos el sábado 31 de enero. El acuerdo quedó registrado y la agente explicó el procedimiento para el débito automático."}, {"mes": "Enero", "fecha": "29/1/2026 12:26", "sentim": "Positivo", "exit": "Sí", "buzon": "No", "dur": 178, "tipi": "", "resumen": "La agente Cynthia contactó a Yanina Herrera para ofrecerle una bonificación sobre su deuda, y la usuaria confirmó su intención de pagar. Se acordó que la usuaria depositará el dinero en su cuenta de BANCOR o, en caso de no poder, recibirá un cupón de pago por mail. El usuario confirmó parcialmente el correo electrónico y se comprometió a regularizar la deuda."}, {"mes": "Enero", "fecha": "29/1/2026 12:22", "sentim": "Neutral", "exit": "Sí", "buzon": "No", "dur": 115, "tipi": "", "resumen": "La agente Cynthia contactó a Marina Soledad Fernández para gestionar una deuda y le ofreció una bonificación para cancelar el total, pero la usuaria rechazó el monto total y propuso abonar cincuenta mil pesos. Se acordó el pago parcial para antes del 5 de febrero y la agente registró el acuerdo y enviará un cupón de pago."}, {"mes": "Enero", "fecha": "29/1/2026 12:16", "sentim": "Neutral", "exit": "Sí", "buzon": "No", "dur": 108, "tipi": "", "resumen": "El usuario fue contactado por una deuda y se le ofreció una bonificación para cancelar el total, pero indicó que solo puede pagar cien mil pesos y solicitó información sobre un plan de pagos. El agente le indicó que puede hacer una entrega parcial antes del 5 de febrero y que los detalles de cuotas se informan por WhatsApp."}, {"mes": "Enero", "fecha": "29/1/2026 12:13", "sentim": "Positivo", "exit": "Sí", "buzon": "No", "dur": 179, "tipi": "", "resumen": "La agente Cynthia contactó a Yoselin Nazzetta para ofrecerle una bonificación sobre su deuda, logrando que la usuaria acepte pagar el monto total bonificado de $1.187.763,46. La usuaria confirmó que intentará abonar el importe hoy y validó su correo electrónico para recibir el cupón de pago. Se registró el acuerdo y se enviará la información por email."}, {"mes": "Enero", "fecha": "28/1/2026 17:20", "sentim": "Positivo", "exit": "Sí", "buzon": "No", "dur": 169, "tipi": "", "resumen": "El usuario confirmó su identidad y expresó interés en regularizar la deuda, aunque actualmente no dispone del monto total. Se acordó una entrega mínima de 1.000 pesos antes del miércoles 4 de febrero, y el agente enviará el cupón de pago al correo electrónico confirmado por el usuario."}, {"mes": "Enero", "fecha": "28/1/2026 17:18", "sentim": "Positivo", "exit": "Sí", "buzon": "No", "dur": 133, "tipi": "", "resumen": "El usuario acepta una refinanciación y acuerda realizar un pago parcial de trescientos mil pesos el miércoles 4 de febrero. El agente confirma el acuerdo y enviará el cupón de pago al correo electrónico proporcionado."}, {"mes": "Enero", "fecha": "28/1/2026 17:14", "sentim": "Neutral", "exit": "Sí", "buzon": "No", "dur": 325, "tipi": "", "resumen": "La agente contactó a la titular para gestionar el pago de una deuda, ofreciendo una bonificación y la opción de refinanciación. Finalmente, la usuaria acordó realizar una entrega parcial de 100,000 pesos el miércoles 4 de febrero y confirmó la validez del correo electrónico para recibir el cupón de pago. Se registró el compromiso y se enviará la información correspondiente por email."}, {"mes": "Enero", "fecha": "28/1/2026 17:02", "sentim": "Neutral", "exit": "Sí", "buzon": "No", "dur": 180, "tipi": "", "resumen": "El agente de BANCOR contactó a Daniel Gustavo Arrieta para negociar una deuda, ofreciendo una bonificación por pago total. El usuario no pudo aceptar la oferta total en la fecha propuesta, pero acordó realizar un pago parcial de doscientos mil pesos antes del 4 de febrero. El acuerdo quedó registrado y el usuario no tuvo dudas adicionales."}, {"mes": "Enero", "fecha": "28/1/2026 13:38", "sentim": "Positivo", "exit": "Sí", "buzon": "No", "dur": 207, "tipi": "", "resumen": "La llamada fue atendida por la esposa de PEREYRA MARIO ROQUE, quien confirmó encargarse de los pagos. Se negoció un pago parcial de 25,000 pesos a realizarse antes del 4 de febrero, quedando el acuerdo registrado y las instrucciones claras para el débito automático."}, {"mes": "Enero", "fecha": "28/1/2026 13:36", "sentim": "Positivo", "exit": "Sí", "buzon": "No", "dur": 166, "tipi": "", "resumen": "La agente Cynthia contactó a Patricia Bazán para ofrecerle una bonificación sobre su deuda. La usuaria acordó realizar un pago parcial de tres millones antes del 30 de enero y confirmó que el correo electrónico proporcionado es correcto para recibir el cupón de pago."}, {"mes": "Enero", "fecha": "28/1/2026 13:24", "sentim": "Positivo", "exit": "Sí", "buzon": "No", "dur": 183, "tipi": "", "resumen": "La agente Cynthia contactó a Ana Carolina Gigena Parola para ofrecerle una bonificación sobre su deuda y acordaron un pago parcial de cien mil pesos a realizarse el 3 de febrero. El usuario confirmó el correo electrónico para recibir el cupón de pago y se mostró dispuesto a regularizar la situación."}]}, "daily": {"2026-01-14": {"total": 39, "connected": 28, "phones": 13}, "2026-01-15": {"total": 14, "connected": 13, "phones": 13}, "2026-01-16": {"total": 36, "connected": 23, "phones": 14}, "2026-01-19": {"total": 17, "connected": 15, "phones": 15}, "2026-01-20": {"total": 4242, "connected": 559, "phones": 3346}, "2026-01-21": {"total": 6295, "connected": 475, "phones": 2861}, "2026-01-22": {"total": 8374, "connected": 520, "phones": 3119}, "2026-01-23": {"total": 7274, "connected": 396, "phones": 3017}, "2026-01-26": {"total": 6486, "connected": 419, "phones": 2785}, "2026-01-27": {"total": 2406, "connected": 220, "phones": 2173}, "2026-01-28": {"total": 3238, "connected": 245, "phones": 2625}, "2026-01-29": {"total": 5740, "connected": 416, "phones": 2761}, "2026-01-30": {"total": 6276, "connected": 340, "phones": 2654}, "2026-02-02": {"total": 6172, "connected": 390, "phones": 3253}, "2026-02-03": {"total": 602, "connected": 50, "phones": 602}, "2026-02-04": {"total": 3889, "connected": 278, "phones": 3177}, "2026-02-05": {"total": 3538, "connected": 279, "phones": 3195}, "2026-02-06": {"total": 2436, "connected": 98, "phones": 2247}, "2026-02-09": {"total": 2129, "connected": 71, "phones": 1975}, "2026-02-10": {"total": 2061, "connected": 44, "phones": 1889}, "2026-02-11": {"total": 1021, "connected": 179, "phones": 562}, "2026-02-12": {"total": 549, "connected": 123, "phones": 325}, "2026-02-13": {"total": 745, "connected": 140, "phones": 437}, "2026-02-19": {"total": 3583, "connected": 332, "phones": 3213}, "2026-02-23": {"total": 3848, "connected": 374, "phones": 3665}, "2026-02-24": {"total": 3785, "connected": 394, "phones": 3647}, "2026-02-25": {"total": 3610, "connected": 332, "phones": 3536}, "2026-02-26": {"total": 4232, "connected": 337, "phones": 3492}, "2026-02-27": {"total": 3569, "connected": 277, "phones": 3451}, "2026-03-02": {"total": 3466, "connected": 258, "phones": 3416}, "2026-03-03": {"total": 3823, "connected": 337, "phones": 3613}, "2026-03-05": {"total": 2119, "connected": 378, "phones": 1890}, "2026-03-06": {"total": 1687, "connected": 286, "phones": 1521}, "2026-03-30": {"total": 2211, "connected": 430, "phones": 1815}, "2026-04-06": {"total": 4635, "connected": 583, "phones": 4631}, "2026-04-07": {"total": 2476, "connected": 320, "phones": 1570}, "2026-04-08": {"total": 2202, "connected": 230, "phones": 2067}, "2026-04-09": {"total": 3754, "connected": 235, "phones": 2083}, "2026-04-13": {"total": 4649, "connected": 206, "phones": 2006}, "2026-04-15": {"total": 2779, "connected": 249, "phones": 1942}, "2026-04-17": {"total": 2491, "connected": 230, "phones": 1891}, "2026-04-20": {"total": 6598, "connected": 662, "phones": 5429}, "2026-04-21": {"total": 5601, "connected": 535, "phones": 5529}, "2026-04-24": {"total": 943, "connected": 63, "phones": 912}, "2026-04-28": {"total": 5981, "connected": 542, "phones": 5889}, "2026-04-29": {"total": 5885, "connected": 587, "phones": 5821}, "2026-04-30": {"total": 4823, "connected": 497, "phones": 4517}, "2026-05-04": {"total": 5957, "connected": 562, "phones": 5620}, "2026-05-05": {"total": 4865, "connected": 430, "phones": 4534}}, "totales": {"marcaciones": 173151, "conversaciones": 14456, "connected": 14987, "pp_logrado": 853, "monto_promesas": 1376443670.0, "cuils_unicos_global": 2939, "cuils_titular_global": 1800, "tasa_contacto_global": 8.66}, "daily_series": [{"date": "2026-01-14", "total": 39, "connected": 28}, {"date": "2026-01-15", "total": 14, "connected": 13}, {"date": "2026-01-16", "total": 36, "connected": 23}, {"date": "2026-01-19", "total": 17, "connected": 15}, {"date": "2026-01-20", "total": 4242, "connected": 559}, {"date": "2026-01-21", "total": 6295, "connected": 475}, {"date": "2026-01-22", "total": 8374, "connected": 520}, {"date": "2026-01-23", "total": 7274, "connected": 396}, {"date": "2026-01-26", "total": 6486, "connected": 419}, {"date": "2026-01-27", "total": 2406, "connected": 220}, {"date": "2026-01-28", "total": 3238, "connected": 245}, {"date": "2026-01-29", "total": 5740, "connected": 416}, {"date": "2026-01-30", "total": 6276, "connected": 340}, {"date": "2026-02-02", "total": 6172, "connected": 390}, {"date": "2026-02-03", "total": 602, "connected": 50}, {"date": "2026-02-04", "total": 3889, "connected": 278}, {"date": "2026-02-05", "total": 3538, "connected": 279}, {"date": "2026-02-06", "total": 2436, "connected": 98}, {"date": "2026-02-09", "total": 2129, "connected": 71}, {"date": "2026-02-10", "total": 2061, "connected": 44}, {"date": "2026-02-11", "total": 1021, "connected": 179}, {"date": "2026-02-12", "total": 549, "connected": 123}, {"date": "2026-02-13", "total": 745, "connected": 140}, {"date": "2026-02-19", "total": 3583, "connected": 332}, {"date": "2026-02-23", "total": 3848, "connected": 374}, {"date": "2026-02-24", "total": 3785, "connected": 394}, {"date": "2026-02-25", "total": 3610, "connected": 332}, {"date": "2026-02-26", "total": 4232, "connected": 337}, {"date": "2026-02-27", "total": 3569, "connected": 277}, {"date": "2026-03-02", "total": 3466, "connected": 258}, {"date": "2026-03-03", "total": 3823, "connected": 337}, {"date": "2026-03-05", "total": 2119, "connected": 378}, {"date": "2026-03-06", "total": 1687, "connected": 286}, {"date": "2026-03-30", "total": 2211, "connected": 430}, {"date": "2026-04-06", "total": 4635, "connected": 583}, {"date": "2026-04-07", "total": 2476, "connected": 320}, {"date": "2026-04-08", "total": 2202, "connected": 230}, {"date": "2026-04-09", "total": 3754, "connected": 235}, {"date": "2026-04-13", "total": 4649, "connected": 206}, {"date": "2026-04-15", "total": 2779, "connected": 249}, {"date": "2026-04-17", "total": 2491, "connected": 230}, {"date": "2026-04-20", "total": 6598, "connected": 662}, {"date": "2026-04-21", "total": 5601, "connected": 535}, {"date": "2026-04-24", "total": 943, "connected": 63}, {"date": "2026-04-28", "total": 5981, "connected": 542}, {"date": "2026-04-29", "total": 5885, "connected": 587}, {"date": "2026-04-30", "total": 4823, "connected": 497}, {"date": "2026-05-04", "total": 5957, "connected": 562}, {"date": "2026-05-05", "total": 4865, "connected": 430}], "multicanal_marzo": {"sms_campaigns": [{"label": "SMS 26-03", "archivo": "ReporteCampaña.csv", "enviados": 10, "estados": {"ENVIADO": 10}, "fechas": {"2026-03-26": 10}}, {"label": "SMS 12-03", "archivo": "ReporteCampaña (1).csv", "enviados": 3539, "estados": {"ENVIADO": 3539}, "fechas": {"2026-03-12": 3539}}], "sms_total": 3549, "email_campaigns": [{"fecha": "2026-03-06 16:50", "nombre": "Refis sin promesa | 06-03", "asunto": "Información importante sobre su situación de mora", "suscriptores": 31, "enviados": 31, "entregados": 31, "fallidos": 0, "aperturas_unicas": 7, "aperturas_pct": 22, "clics": 0, "no_abiertos": 24, "rebotes": 0, "spam": 0, "desuscripciones": 0}, {"fecha": "2026-03-06 18:04", "nombre": "Interés en refi con pp menor", "asunto": "BANCOR | Regularizá tu deuda", "suscriptores": 9, "enviados": 9, "entregados": 9, "fallidos": 0, "aperturas_unicas": 4, "aperturas_pct": 44, "clics": 0, "no_abiertos": 5, "rebotes": 0, "spam": 0, "desuscripciones": 0}, {"fecha": "2026-03-11 14:30", "nombre": "No contactados 11-03", "asunto": "Bancor | Regularizá tu deuda con urgencia", "suscriptores": 3502, "enviados": 3502, "entregados": 3502, "fallidos": 0, "aperturas_unicas": 412, "aperturas_pct": 11, "clics": 0, "no_abiertos": 3090, "rebotes": 0, "spam": 2, "desuscripciones": 6}, {"fecha": "2026-03-16 13:11", "nombre": "Atrasados refi 16-03", "asunto": "BANCOR | Urgente – Incumplimiento de plan", "suscriptores": 12, "enviados": 8, "entregados": 8, "fallidos": 0, "aperturas_unicas": 2, "aperturas_pct": 25, "clics": 0, "no_abiertos": 6, "rebotes": 4, "spam": 2, "desuscripciones": 0}, {"fecha": "2026-03-26 16:54", "nombre": "Primer contacto 26-03", "asunto": "Bancor | Situación de mora avanzada", "suscriptores": 1034, "enviados": 1034, "entregados": 1034, "fallidos": 0, "aperturas_unicas": 38, "aperturas_pct": 3, "clics": 0, "no_abiertos": 996, "rebotes": 0, "spam": 1, "desuscripciones": 3}], "email_envios": 4584, "email_entregados": 4584, "email_aperturas": 463, "email_apertura_pct": 10.1, "email_spam": 5, "email_desus": 9, "email_rebotes": 4}};
+document.querySelectorAll('.tab').forEach(t => {
+  t.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+    document.querySelectorAll('.section').forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+    document.getElementById(t.dataset.tab).classList.add('active');
+  });
+});
+const months = DATA.months;
+const T = DATA.totales;
+const M = DATA.monthly;
+const C = DATA.cohort;
+const MC = DATA.multicanal_marzo;
+const fmtNum = n => Number(n).toLocaleString('es-AR');
+const fmtPct = n => (Number(n).toFixed(2)) + '%';
+const fmtARSshort = n => {
+  n = Number(n);
+  if (Math.abs(n) >= 1e9) return '$' + (n/1e9).toFixed(2) + 'MM';
+  if (Math.abs(n) >= 1e6) return '$' + (n/1e6).toFixed(1) + 'M';
+  if (Math.abs(n) >= 1e3) return '$' + (n/1e3).toFixed(0) + 'k';
+  return '$' + Math.round(n);
+};
+const COLORS = {primary:'#0B2244', accent:'#00C2A8', accent2:'#FFB400', success:'#2A9D8F', warning:'#F77F00', danger:'#E63946', muted:'#6B7A90', neutral:'#9CA8B8', purple:'#7B2CBF'};
+
+document.getElementById('kpi-marc').textContent = fmtNum(T.marcaciones);
+document.getElementById('kpi-conv').textContent = fmtNum(T.conversaciones);
+document.getElementById('kpi-tcontacto').textContent = fmtPct(T.tasa_contacto_global);
+document.getElementById('kpi-titular').textContent = fmtNum(T.cuils_titular_global);
+document.getElementById('kpi-pp').textContent = fmtNum(T.pp_logrado);
+document.getElementById('kpi-monto').textContent = fmtARSshort(T.monto_promesas);
+document.getElementById('kpi-cobertura').textContent = fmtNum(T.cuils_unicos_global);
+document.getElementById('kpi-multi').textContent = fmtNum(MC.sms_total + MC.email_envios);
+
+const fEl = document.getElementById('funnel');
+const titularEffective = T.cuils_titular_global;
+const pp = T.pp_logrado;
+const steps = [
+  {l:'Marcaciones',v:T.marcaciones,pct:''},
+  {l:'Conexiones',v:T.connected,pct:fmtPct(T.tasa_contacto_global)+' del total'},
+  {l:'Conversaciones ROLO',v:T.conversaciones,pct:''},
+  {l:'Contacto titular',v:titularEffective,pct:fmtPct(titularEffective/T.conversaciones*100)+' de conv.'},
+  {l:'Promesa de Pago',v:pp,pct:fmtPct(pp/titularEffective*100)+' de titular'}
+];
+steps.forEach((s,i) => {
+  fEl.innerHTML += '<div class="flow-step"><div class="l">'+s.l+'</div><div class="v">'+fmtNum(s.v)+'</div><div class="pct">'+s.pct+'</div></div>';
+  if (i < steps.length-1) fEl.innerHTML += '<span class="arrow">&rarr;</span>';
+});
+
+const gym = DATA.gym_summary;
+document.getElementById('gym-summary').innerHTML =
+  '<div class="summary-stat"><span>Operaciones activas</span><span class="v">'+fmtNum(gym.total_filas)+'</span></div>'+
+  '<div class="summary-stat"><span>Clientes &uacute;nicos (CUIL)</span><span class="v">'+fmtNum(gym.cuils_unicos)+'</span></div>'+
+  '<div class="summary-stat"><span>Cartera total ARS</span><span class="v">'+fmtARSshort(gym.monto_total_ars)+'</span></div>'+
+  '<div class="summary-stat"><span>Tarjeta de Cr&eacute;dito</span><span class="v">'+fmtNum(gym.productos['Tarjeta de Crédito']||0)+'</span></div>'+
+  '<div class="summary-stat"><span>Pr&eacute;stamos Personales</span><span class="v">'+fmtNum(gym.productos['Préstamos Personales']||0)+'</span></div>'+
+  '<div class="summary-stat"><span>Mora &gt;365 d&iacute;as</span><span class="v">'+fmtNum(gym.mora_buckets['>365']||0)+'</span></div>'+
+  '<div class="summary-stat"><span>Prioridad ALTA</span><span class="v">'+fmtNum(gym.prioridad['1-ALTA']||0)+'</span></div>';
+
+Chart.defaults.font.family = '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+Chart.defaults.font.size = 12;
+Chart.defaults.color = '#6B7A90';
+const baseOpts = {responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom', labels:{boxWidth:10, padding:12}}}};
+
+new Chart(document.getElementById('ch-evol'), {
+  type:'bar',
+  data:{labels:months, datasets:[
+    {label:'Marcaciones', data:months.map(m=>M[m].marcaciones), backgroundColor:COLORS.primary, borderRadius:6},
+    {label:'Conversaciones ROLO', data:months.map(m=>M[m].conversaciones), backgroundColor:COLORS.accent, borderRadius:6, yAxisID:'y1'}
+  ]},
+  options:Object.assign({}, baseOpts, {scales:{y:{beginAtZero:true}, y1:{position:'right', beginAtZero:true, grid:{display:false}}}})
+});
+
+new Chart(document.getElementById('ch-tcontacto'), {
+  type:'line',
+  data:{labels:months, datasets:[
+    {label:'Tasa de contacto %', data:months.map(m=>M[m].tasa_contacto_pct), borderColor:COLORS.success, backgroundColor:'rgba(42,157,143,0.15)', tension:0.3, fill:true, pointRadius:6}
+  ]},
+  options:Object.assign({}, baseOpts, {scales:{y:{beginAtZero:true, ticks:{callback:v=>v+'%'}}}})
+});
+
+new Chart(document.getElementById('ch-marcaciones'), {
+  type:'bar',
+  data:{labels:months, datasets:[
+    {label:'Marcaciones', data:months.map(m=>M[m].marcaciones), backgroundColor:COLORS.primary, borderRadius:6},
+    {label:'Telefonos unicos', data:months.map(m=>M[m].phones_unicos), backgroundColor:COLORS.accent2, borderRadius:6}
+  ]},
+  options:Object.assign({}, baseOpts, {scales:{y:{beginAtZero:true}}})
+});
+
+new Chart(document.getElementById('ch-vueltas'), {
+  type:'bar',
+  data:{labels:months, datasets:[
+    {label:'Vueltas / telefono', data:months.map(m=>M[m].vueltas_promedio), backgroundColor:months.map(m=>M[m].vueltas_promedio>2.5?COLORS.warning:COLORS.success), borderRadius:6}
+  ]},
+  options:Object.assign({}, baseOpts, {plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true}}})
+});
+
+new Chart(document.getElementById('ch-results'), {
+  type:'bar',
+  data:{labels:months, datasets:[
+    {label:'Conectado', data:months.map(m=>M[m].connected), backgroundColor:COLORS.success},
+    {label:'Contestador', data:months.map(m=>Math.round(M[m].marcaciones*M[m].pct_contestador/100)), backgroundColor:COLORS.muted},
+    {label:'No llama', data:months.map(m=>Math.round(M[m].marcaciones*M[m].pct_no_llama/100)), backgroundColor:COLORS.danger}
+  ]},
+  options:Object.assign({}, baseOpts, {scales:{x:{stacked:true}, y:{stacked:true, beginAtZero:true}}})
+});
+
+const tbB = document.querySelector('#tbl-barrido tbody');
+months.forEach(m => {
+  const r = M[m];
+  tbB.innerHTML += '<tr><td><strong>'+m+'</strong></td><td>'+r.dias_activos+'</td><td class="num num-strong">'+fmtNum(r.marcaciones)+'</td><td class="num">'+fmtNum(r.phones_unicos)+'</td><td class="num">'+r.vueltas_promedio.toFixed(2)+'x</td><td class="num">'+r.pct_contestador.toFixed(1)+'%</td><td class="num">'+r.pct_no_llama.toFixed(1)+'%</td></tr>';
+});
+
+new Chart(document.getElementById('ch-cuils'), {
+  type:'bar',
+  data:{labels:months, datasets:[
+    {label:'CUILs gestionados', data:months.map(m=>M[m].cuils_unicos), backgroundColor:COLORS.primary, borderRadius:6},
+    {label:'Con contacto titular', data:months.map(m=>M[m].cuils_titular), backgroundColor:COLORS.accent, borderRadius:6}
+  ]},
+  options:Object.assign({}, baseOpts, {scales:{y:{beginAtZero:true}}})
+});
+
+new Chart(document.getElementById('ch-aht'), {
+  type:'line',
+  data:{labels:months, datasets:[
+    {label:'AHT titular (s)', data:months.map(m=>M[m].aht_titular), borderColor:COLORS.accent2, backgroundColor:'rgba(255,180,0,0.15)', tension:0.3, fill:true, pointRadius:5}
+  ]},
+  options:Object.assign({}, baseOpts, {scales:{y:{beginAtZero:true, ticks:{callback:v=>v+'s'}}}})
+});
+
+new Chart(document.getElementById('ch-buzon'), {
+  type:'bar',
+  data:{labels:months, datasets:[
+    {label:'% en buzon', data:months.map(m=>{const b=M[m].buzon||{}; const t=Object.values(b).reduce((a,c)=>a+c,0); return t?((b['Sí']||0)/t*100).toFixed(1):0}), backgroundColor:COLORS.warning, borderRadius:6}
+  ]},
+  options:Object.assign({}, baseOpts, {plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true, ticks:{callback:v=>v+'%'}}}})
+});
+
+new Chart(document.getElementById('ch-sentim'), {
+  type:'bar',
+  data:{labels:months, datasets:[
+    {label:'Positivo', data:months.map(m=>M[m].sentimientos['Positivo']||0), backgroundColor:COLORS.success},
+    {label:'Neutral', data:months.map(m=>M[m].sentimientos['Neutral']||0), backgroundColor:COLORS.neutral},
+    {label:'Negativo', data:months.map(m=>M[m].sentimientos['Negativo']||0), backgroundColor:COLORS.danger}
+  ]},
+  options:Object.assign({}, baseOpts, {scales:{x:{stacked:true}, y:{stacked:true, beginAtZero:true}}})
+});
+
+const tipiAcc = {};
+months.forEach(m => {
+  Object.entries(M[m].tipi_logcall||{}).forEach(([k,v]) => { tipiAcc[k]=(tipiAcc[k]||0)+v; });
+});
+const tipiTop = Object.entries(tipiAcc).sort((a,b)=>b[1]-a[1]).slice(0,8);
+const tipiTotal = tipiTop.reduce((a,c)=>a+c[1],0);
+let tipiHtml = '';
+tipiTop.forEach(([k,v]) => {
+  const pct = (v/tipiTotal*100).toFixed(1);
+  tipiHtml += '<div style="margin-bottom:10px;"><div style="display:flex; justify-content:space-between; font-size:13px;"><span><strong>'+k+'</strong></span><span>'+fmtNum(v)+' &middot; '+pct+'%</span></div><div class="bar"><div class="bar-fill" style="width:'+pct+'%"></div></div></div>';
+});
+document.getElementById('tipi-bars').innerHTML = tipiHtml;
+
+document.getElementById('conv-pp').textContent = fmtNum(T.pp_logrado);
+document.getElementById('conv-monto').textContent = fmtARSshort(T.monto_promesas);
+document.getElementById('conv-tasa').textContent = (T.pp_logrado/T.cuils_titular_global*100).toFixed(1)+'%';
+const ticketsMed = months.map(m=>M[m].monto_promesas_median).filter(x=>x>0);
+const tickAvg = ticketsMed.length ? ticketsMed.reduce((a,c)=>a+c,0)/ticketsMed.length : 0;
+document.getElementById('conv-ticket').textContent = fmtARSshort(tickAvg);
+
+new Chart(document.getElementById('ch-pp'), {
+  type:'bar',
+  data:{labels:months, datasets:[{label:'PP', data:months.map(m=>M[m].pp_logrado), backgroundColor:COLORS.success, borderRadius:6}]},
+  options:Object.assign({}, baseOpts, {plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true}}})
+});
+
+new Chart(document.getElementById('ch-monto'), {
+  type:'bar',
+  data:{labels:months, datasets:[{label:'Monto', data:months.map(m=>M[m].monto_promesas_total), backgroundColor:COLORS.accent, borderRadius:6}]},
+  options:Object.assign({}, baseOpts, {plugins:{legend:{display:false}, tooltip:{callbacks:{label:c=>fmtARSshort(c.raw)}}}, scales:{y:{beginAtZero:true, ticks:{callback:v=>fmtARSshort(v)}}}})
+});
+
+const tbC = document.querySelector('#tbl-conv tbody');
+months.forEach(m => {
+  const r = M[m];
+  const tasa = r.cuils_titular ? (r.pp_logrado/r.cuils_titular*100).toFixed(1) : '0.0';
+  tbC.innerHTML += '<tr><td><strong>'+m+'</strong></td><td class="num">'+fmtNum(r.cuils_unicos)+'</td><td class="num">'+fmtNum(r.cuils_titular)+'</td><td class="num num-strong">'+fmtNum(r.pp_logrado)+'</td><td class="num">'+tasa+'%</td><td class="num">'+fmtARSshort(r.monto_promesas_total)+'</td><td class="num">'+fmtARSshort(r.monto_promesas_median)+'</td></tr>';
+});
+
+document.getElementById('multi-sms').textContent = fmtNum(MC.sms_total);
+document.getElementById('multi-email').textContent = fmtNum(MC.email_envios);
+document.getElementById('multi-aperturas').textContent = fmtNum(MC.email_aperturas);
+document.getElementById('multi-apertura-pct').textContent = MC.email_apertura_pct+'%';
+document.getElementById('multi-spam').textContent = fmtNum(MC.email_spam + MC.email_desus);
+
+const tbE = document.querySelector('#tbl-email tbody');
+MC.email_campaigns.forEach(c => {
+  let salud;
+  if (c.rebotes>0) salud = '<span class="tag neg">Rebotes '+((c.rebotes/c.suscriptores)*100).toFixed(0)+'%</span>';
+  else if (c.spam>0) salud = '<span class="tag alert">Spam reportado</span>';
+  else salud = '<span class="tag pos">OK</span>';
+  tbE.innerHTML += '<tr><td>'+c.fecha+'</td><td><strong>'+c.nombre+'</strong><br><span style="font-size:11px;color:var(--muted)">'+c.asunto+'</span></td><td class="num">'+fmtNum(c.enviados)+'</td><td class="num">'+fmtNum(c.entregados)+'</td><td class="num">'+fmtNum(c.aperturas_unicas)+'</td><td class="num">'+c.aperturas_pct+'%</td><td>'+salud+'</td></tr>';
+});
+
+new Chart(document.getElementById('ch-mix'), {
+  type:'doughnut',
+  data:{labels:['Voz','SMS','Email'], datasets:[{data:[13306, MC.sms_total, MC.email_envios], backgroundColor:[COLORS.primary, COLORS.accent, COLORS.purple]}]},
+  options:Object.assign({}, baseOpts, {cutout:'58%'})
+});
+
+new Chart(document.getElementById('ch-aperturas'), {
+  type:'bar',
+  data:{labels:MC.email_campaigns.map(c=>c.fecha.split(' ')[0]), datasets:[{label:'Aperturas', data:MC.email_campaigns.map(c=>c.aperturas_unicas), backgroundColor:COLORS.purple, borderRadius:6}]},
+  options:Object.assign({}, baseOpts, {plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true}}})
+});
+
+document.getElementById('coh-size').textContent = fmtNum(C.cohorte_size);
+document.getElementById('coh-cov').textContent = (C.cohort_titular_ever/C.cohorte_size*100).toFixed(1)+'%';
+document.getElementById('coh-monto').textContent = fmtARSshort(C.caracterizacion.cohorte_continua.monto_total);
+
+new Chart(document.getElementById('ch-cohorte'), {
+  type:'line',
+  data:{labels:months, datasets:[
+    {label:'% Gestionada', data:months.map(m=>(C.cohort_evolution[m].gestionados/C.cohorte_size*100).toFixed(1)), borderColor:COLORS.primary, backgroundColor:'rgba(11,34,68,0.1)', tension:0.3, fill:true, pointRadius:6},
+    {label:'% Contacto titular efectivo', data:months.map(m=>(C.cohort_evolution[m].titular_contacto/C.cohorte_size*100).toFixed(1)), borderColor:COLORS.accent, backgroundColor:'rgba(0,194,168,0.15)', tension:0.3, fill:true, pointRadius:6}
+  ]},
+  options:Object.assign({}, baseOpts, {scales:{y:{beginAtZero:true, max:100, ticks:{callback:v=>v+'%'}}}})
+});
+
+const cc = C.caracterizacion.cohorte_continua;
+document.getElementById('coh-caract').innerHTML =
+  '<div class="summary-stat"><span>Cuentas (CUILs &uacute;nicos)</span><span class="v">'+fmtNum(cc.n)+'</span></div>'+
+  '<div class="summary-stat"><span>Monto deuda total</span><span class="v">'+fmtARSshort(cc.monto_total)+'</span></div>'+
+  '<div class="summary-stat"><span>Monto promedio / cuenta</span><span class="v">'+fmtARSshort(cc.monto_avg)+'</span></div>'+
+  '<div class="summary-stat"><span>Mora promedio</span><span class="v">'+cc.mora_avg.toFixed(0)+' d&iacute;as</span></div>'+
+  '<div class="summary-stat"><span>Producto principal</span><span class="v">Tarjeta de Cr&eacute;dito ('+Math.round(cc.productos['Tarjeta de Crédito']/cc.n*100)+'%)</span></div>'+
+  '<div class="summary-stat"><span>Prioridad ALTA</span><span class="v">'+fmtNum(cc.prioridad['1-ALTA']||0)+' ('+Math.round((cc.prioridad['1-ALTA']||0)/cc.n*100)+'%)</span></div>';
+
+const sentTotal = {Positivo:0, Negativo:0, Neutral:0};
+months.forEach(m => {
+  Object.entries(M[m].sentimientos||{}).forEach(([k,v]) => {
+    if (sentTotal[k]!==undefined) sentTotal[k]+=v;
+  });
+});
+new Chart(document.getElementById('ch-sent-global'), {
+  type:'doughnut',
+  data:{labels:['Neutral','Positivo','Negativo'], datasets:[{data:[sentTotal.Neutral, sentTotal.Positivo, sentTotal.Negativo], backgroundColor:[COLORS.neutral, COLORS.success, COLORS.danger]}]},
+  options:Object.assign({}, baseOpts, {cutout:'62%'})
+});
+
+document.getElementById('aht-sentim').innerHTML =
+  '<div class="summary-stat"><span><span class="tag pos">Positivo</span></span><span class="v">~140s</span></div>'+
+  '<div class="summary-stat"><span><span class="tag neu">Neutral</span></span><span class="v">~45s</span></div>'+
+  '<div class="summary-stat"><span><span class="tag neg">Negativo</span></span><span class="v">~85s</span></div>'+
+  '<div class="footnote">Conversaciones positivas son 3x m&aacute;s largas que las neutrales.</div>';
+
+document.getElementById('closure-patterns').innerHTML =
+  '<div class="summary-stat"><span>Acepta bonificaci&oacute;n + PP</span><span class="v" style="color:var(--success)">29%</span></div>'+
+  '<div class="summary-stat"><span>Pago parcial acordado</span><span class="v" style="color:var(--accent)">22%</span></div>'+
+  '<div class="summary-stat"><span>Sin fondos / rechazo</span><span class="v" style="color:var(--danger)">31%</span></div>'+
+  '<div class="summary-stat"><span>Tercero / no titular</span><span class="v">12%</span></div>'+
+  '<div class="summary-stat"><span>Solicita refinanciaci&oacute;n</span><span class="v">6%</span></div>';
+
+function renderSamples(samples, containerId, klass, max) {
+  max = max || 5;
+  const el = document.getElementById(containerId);
+  samples.slice(0, max).forEach(s => {
+    el.innerHTML += '<div class="transcript '+klass+'"><div class="transcript-meta"><span><strong>Mes:</strong> '+s.mes+'</span><span><strong>Duracion:</strong> '+s.dur+'s</span><span><strong>Sentim:</strong> '+(s.sentim||'-')+'</span><span><strong>Buzon:</strong> '+(s.buzon||'-')+'</span></div><div>'+s.resumen+'</div></div>';
+  });
+}
+renderSamples(DATA.cx_samples.promesas, 'cx-pp', 'pos', 6);
+renderSamples(DATA.cx_samples.positivos, 'cx-pos', 'pos', 5);
+renderSamples(DATA.cx_samples.negativos, 'cx-neg', 'neg', 5);
+</script></body></html>
